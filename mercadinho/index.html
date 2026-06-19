@@ -1,0 +1,4107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MercaFácil — Sistema de Gestão</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0d0f14;
+  --surface: #141720;
+  --surface2: #1c2030;
+  --surface3: #232840;
+  --border: #2a3050;
+  --accent: #00e5a0;
+  --accent2: #ff6b35;
+  --accent3: #7c6af7;
+  --text: #e8ecf5;
+  --text2: #8a93b0;
+  --text3: #4a5270;
+  --danger: #ff4565;
+  --warn: #ffb830;
+  --success: #00e5a0;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* SIDEBAR */
+#sidebar {
+  position: fixed; left: 0; top: 0; bottom: 0;
+  width: 240px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  z-index: 100;
+  transition: width 0.3s;
+}
+
+.logo {
+  padding: 24px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.logo h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: -0.5px;
+}
+.logo span { color: var(--text2); font-size: 11px; display: block; margin-top: 2px; }
+
+nav { flex: 1; padding: 12px 0; overflow-y: auto; }
+.nav-section { padding: 8px 16px 4px; font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 20px;
+  cursor: pointer;
+  border-radius: 0;
+  color: var(--text2);
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.15s;
+  border-left: 3px solid transparent;
+  position: relative;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: linear-gradient(90deg, rgba(0,229,160,0.12), transparent); color: var(--accent); border-left-color: var(--accent); }
+.nav-item .icon { font-size: 18px; width: 22px; text-align: center; }
+.nav-badge {
+  margin-left: auto;
+  background: var(--danger);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+
+.sidebar-footer {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text3);
+}
+.sidebar-footer .version { color: var(--accent); font-weight: 600; }
+
+/* MAIN */
+#main {
+  margin-left: 240px;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+}
+
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 28px;
+  height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+}
+.topbar-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; }
+.topbar-right { display: flex; align-items: center; gap: 16px; }
+.topbar-date { font-size: 13px; color: var(--text2); }
+.topbar-store { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 6px 14px; font-size: 13px; font-weight: 500; }
+
+.content { padding: 24px 28px; flex: 1; }
+
+/* PAGES */
+.page { display: none; }
+.page.active { display: block; }
+
+/* CARDS */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.card-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 16px;
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* STATS GRID */
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+.stat-card.green::before { background: var(--accent); }
+.stat-card.orange::before { background: var(--accent2); }
+.stat-card.purple::before { background: var(--accent3); }
+.stat-card.red::before { background: var(--danger); }
+.stat-label { font-size: 12px; color: var(--text2); font-weight: 500; margin-bottom: 8px; }
+.stat-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; line-height: 1; }
+.stat-value.green { color: var(--accent); }
+.stat-value.orange { color: var(--accent2); }
+.stat-value.purple { color: var(--accent3); }
+.stat-value.red { color: var(--danger); }
+.stat-sub { font-size: 12px; color: var(--text3); margin-top: 6px; }
+
+/* GRID LAYOUTS */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+/* BUTTONS */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 18px;
+  border-radius: var(--radius-sm);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s;
+}
+.btn-primary { background: var(--accent); color: #0d0f14; }
+.btn-primary:hover { background: #00ffb3; transform: translateY(-1px); }
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: var(--surface3); }
+.btn-danger { background: rgba(255,69,101,0.15); color: var(--danger); border: 1px solid rgba(255,69,101,0.3); }
+.btn-danger:hover { background: rgba(255,69,101,0.25); }
+.btn-warn { background: rgba(255,184,48,0.15); color: var(--warn); border: 1px solid rgba(255,184,48,0.3); }
+.btn-warn:hover { background: rgba(255,184,48,0.25); }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.btn-lg { padding: 12px 24px; font-size: 15px; }
+
+/* FORM */
+.form-row { display: flex; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.form-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 140px; }
+.form-group label { font-size: 12px; color: var(--text2); font-weight: 500; }
+.form-group input, .form-group select, .form-group textarea {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 9px 12px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  transition: border-color 0.15s;
+  outline: none;
+}
+.form-group input:focus, .form-group select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0,229,160,0.1);
+}
+.form-group select option { background: var(--surface2); }
+
+/* TABLE */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead tr { border-bottom: 1px solid var(--border); }
+th { padding: 10px 14px; text-align: left; font-size: 11px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+td { padding: 11px 14px; border-bottom: 1px solid rgba(42,48,80,0.5); color: var(--text2); vertical-align: middle; }
+tbody tr:hover td { background: rgba(255,255,255,0.02); }
+tbody tr:last-child td { border-bottom: none; }
+td .bold { color: var(--text); font-weight: 600; }
+
+/* BADGE */
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.badge-green { background: rgba(0,229,160,0.15); color: var(--accent); }
+.badge-red { background: rgba(255,69,101,0.15); color: var(--danger); }
+.badge-warn { background: rgba(255,184,48,0.15); color: var(--warn); }
+.badge-purple { background: rgba(124,106,247,0.15); color: var(--accent3); }
+.badge-gray { background: rgba(138,147,176,0.15); color: var(--text2); }
+
+/* MODAL */
+.modal-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.modal-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+.modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+/* PDV */
+#page-pdv .pdv-layout {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 20px;
+  height: calc(100vh - 110px);
+}
+.pdv-left { display: flex; flex-direction: column; gap: 16px; }
+.pdv-search-bar {
+  display: flex; gap: 10px;
+}
+.pdv-search-bar input {
+  flex: 1;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 12px 16px;
+  font-size: 15px;
+  font-family: 'DM Sans';
+  outline: none;
+  transition: border-color 0.15s;
+}
+.pdv-search-bar input:focus { border-color: var(--accent); }
+.pdv-products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+  overflow-y: auto;
+  flex: 1;
+}
+.pdv-product-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+.pdv-product-card:hover { border-color: var(--accent); transform: translateY(-2px); background: var(--surface2); }
+.pdv-product-card .emoji { font-size: 28px; margin-bottom: 6px; }
+.pdv-product-card .pname { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 4px; line-height: 1.2; }
+.pdv-product-card .pprice { font-size: 13px; color: var(--accent); font-weight: 700; }
+.pdv-product-card .pstock { font-size: 10px; color: var(--text3); }
+.pdv-product-card.out-of-stock { opacity: 0.4; pointer-events: none; }
+
+/* PDV CART */
+.pdv-right {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+}
+.pdv-cart-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  font-family: 'Syne', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.pdv-cart-items { flex: 1; overflow-y: auto; padding: 12px; }
+.cart-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface2);
+  margin-bottom: 8px;
+}
+.cart-item-name { flex: 1; font-size: 13px; font-weight: 500; color: var(--text); }
+.cart-item-controls { display: flex; align-items: center; gap: 6px; }
+.qty-btn {
+  width: 26px; height: 26px;
+  background: var(--surface3);
+  border: none;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.1s;
+}
+.qty-btn:hover { background: var(--accent); color: #0d0f14; }
+.qty-num { font-size: 14px; font-weight: 700; width: 24px; text-align: center; color: var(--text); }
+.cart-item-price { font-size: 13px; color: var(--accent); font-weight: 700; min-width: 64px; text-align: right; }
+.cart-item-remove { color: var(--danger); cursor: pointer; font-size: 16px; }
+
+.pdv-cart-footer {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+}
+.pdv-totals { margin-bottom: 14px; }
+.pdv-total-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--text2); margin-bottom: 6px; }
+.pdv-total-row.big { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--text); }
+.pdv-total-row.big span:last-child { color: var(--accent); }
+.pdv-pay-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pay-btn {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  font-family: 'DM Sans';
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+.pay-btn:hover { border-color: var(--accent); color: var(--accent); }
+.pay-btn.full { grid-column: span 2; background: var(--accent); color: #0d0f14; border-color: var(--accent); }
+.pay-btn.full:hover { background: #00ffb3; }
+
+/* ESTOQUE */
+.stock-controls {
+  display: flex; gap: 10px; align-items: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.search-input {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 9px 14px;
+  font-size: 14px;
+  font-family: 'DM Sans';
+  outline: none;
+  width: 260px;
+  transition: border-color 0.15s;
+}
+.search-input:focus { border-color: var(--accent); }
+
+/* DASHBOARD CHART */
+.chart-container { position: relative; height: 240px; }
+
+/* NOTAS */
+.nota-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.nota-num { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; color: var(--accent3); min-width: 80px; }
+.nota-info { flex: 1; }
+.nota-info .supplier { font-size: 14px; font-weight: 600; color: var(--text); }
+.nota-info .date { font-size: 12px; color: var(--text3); }
+.nota-value { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; color: var(--text); }
+
+/* NOTIFICATION */
+#notification {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  z-index: 999;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  min-width: 260px;
+  animation: slideUp 0.3s ease;
+}
+#notification.show { display: flex; }
+#notification.success { border-left: 3px solid var(--accent); }
+#notification.error { border-left: 3px solid var(--danger); }
+#notification.warn { border-left: 3px solid var(--warn); }
+@keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+/* RECIBO */
+.recibo-wrap {
+  background: white;
+  color: #222;
+  padding: 32px;
+  border-radius: 8px;
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  max-width: 340px;
+  margin: 0 auto;
+}
+.recibo-logo { text-align: center; font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+.recibo-line { border-top: 1px dashed #888; margin: 8px 0; }
+.recibo-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
+.recibo-total { font-size: 16px; font-weight: 700; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+/* RESPONSIVE */
+/* ===== OS — ORDEM DE SERVIÇO ===== */
+.os-toolbar { display: flex; gap: 10px; margin-bottom: 20px; align-items: center; flex-wrap: wrap; }
+.os-view-toggle { display: flex; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.os-view-toggle button { background: transparent; border: none; color: var(--text2); padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'DM Sans'; }
+.os-view-toggle button.active { background: var(--accent); color: #0d0f14; }
+
+.kanban-board { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; overflow-x: auto; }
+.kanban-col { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); min-height: 200px; display: flex; flex-direction: column; }
+.kanban-col-header { padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: flex; justify-content: space-between; align-items: center; }
+.kanban-col-body { padding: 10px; display: flex; flex-direction: column; gap: 8px; flex: 1; overflow-y: auto; max-height: 560px; }
+.kanban-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; cursor: pointer; transition: all 0.15s; }
+.kanban-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.kanban-card .os-num { font-family: 'Syne'; font-weight: 700; font-size: 13px; color: var(--accent3); margin-bottom: 4px; }
+.kanban-card .os-cliente { font-size: 12px; color: var(--text); font-weight: 600; margin-bottom: 2px; }
+.kanban-card .os-aparelho { font-size: 11px; color: var(--text3); margin-bottom: 6px; }
+.kanban-card .os-valor { font-size: 12px; color: var(--accent); font-weight: 700; }
+
+.status-aberta { background: rgba(0,184,255,0.15); color: #00b8ff; }
+.status-em_analise { background: rgba(255,184,48,0.15); color: var(--warn); }
+.status-aguardando_aprovacao { background: rgba(124,106,247,0.15); color: var(--accent3); }
+.status-em_reparo { background: rgba(255,107,53,0.15); color: var(--accent2); }
+.status-finalizada { background: rgba(0,229,160,0.15); color: var(--accent); }
+.status-entregue { background: rgba(138,147,176,0.15); color: var(--text2); }
+
+/* TIMELINE */
+.timeline { position: relative; padding-left: 24px; }
+.timeline::before { content: ''; position: absolute; left: 6px; top: 4px; bottom: 4px; width: 2px; background: var(--border); }
+.timeline-item { position: relative; padding-bottom: 18px; }
+.timeline-item::before { content: ''; position: absolute; left: -24px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); }
+.timeline-item .tl-date { font-size: 11px; color: var(--text3); }
+.timeline-item .tl-title { font-size: 13px; color: var(--text); font-weight: 600; margin: 2px 0; }
+.timeline-item .tl-obs { font-size: 12px; color: var(--text2); }
+
+/* WHATSAPP BTN */
+.btn-whatsapp { background: #25d366; color: white; }
+.btn-whatsapp:hover { background: #1ebe5b; }
+
+/* CHECKLIST */
+.checklist-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.checklist-item { display: flex; align-items: center; gap: 8px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 12px; font-size: 13px; cursor: pointer; }
+.checklist-item input { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
+
+/* ORÇAMENTO ITENS */
+.orcamento-row { display: grid; grid-template-columns: 2fr 90px 110px 110px 36px; gap: 8px; align-items: center; margin-bottom: 8px; }
+
+/* ANEXOS */
+.anexo-thumb { position: relative; width: 80px; height: 80px; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); }
+.anexo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.anexo-thumb .anexo-remove { position: absolute; top: 2px; right: 2px; background: rgba(0,0,0,0.6); color: white; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 11px; cursor: pointer; }
+
+/* TABS */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 18px; flex-wrap: wrap; }
+.tab-btn { background: none; border: none; color: var(--text2); padding: 10px 16px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'DM Sans'; border-bottom: 2px solid transparent; }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* SIGNATURE PAD */
+.sig-pad-wrap { background: white; border-radius: var(--radius-sm); overflow: hidden; border: 2px solid var(--border); }
+#sig-canvas { display: block; width: 100%; height: 160px; cursor: crosshair; touch-action: none; }
+
+/* PERIOD TABS */
+.period-tabs { display: flex; gap: 6px; }
+.period-tab { background: var(--surface2); border: 1px solid var(--border); color: var(--text2); padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'DM Sans'; }
+.period-tab.active { background: var(--accent); color: #0d0f14; border-color: var(--accent); }
+
+@media (max-width: 1300px) { .kanban-board { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 1200px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 800px) { .kanban-board { grid-template-columns: repeat(2, 1fr); } .checklist-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="logo">
+    <h1>🛒 MercaFácil</h1>
+    <span>Sistema de Gestão v2.0</span>
+  </div>
+  <nav>
+    <div class="nav-section">Principal</div>
+    <div class="nav-item active" onclick="navigate('dashboard')">
+      <span class="icon">📊</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="navigate('pdv')">
+      <span class="icon">🖥️</span> PDV — Caixa
+    </div>
+    <div class="nav-item" onclick="navigate('os')">
+      <span class="icon">🔧</span> Ordens de Serviço
+      <span class="nav-badge" id="badge-os" style="display:none">0</span>
+    </div>
+    <div class="nav-section">Gestão</div>
+    <div class="nav-item" onclick="navigate('estoque')">
+      <span class="icon">📦</span> Estoque
+    </div>
+    <div class="nav-item" onclick="navigate('produtos')">
+      <span class="icon">🏷️</span> Produtos
+    </div>
+    <div class="nav-item" onclick="navigate('notas')">
+      <span class="icon">📄</span> Notas de Compra
+    </div>
+    <div class="nav-item" onclick="navigate('transferencias')">
+      <span class="icon">🚚</span> Transf. entre Lojas
+    </div>
+    <div class="nav-item" onclick="navigate('rma')">
+      <span class="icon">↩️</span> RMA / Trocas
+      <span class="nav-badge" id="badge-rma" style="display:none">0</span>
+    </div>
+    <div class="nav-section">Relatórios</div>
+    <div class="nav-item" onclick="navigate('relatorios')">
+      <span class="icon">📈</span> Relatórios
+    </div>
+    <div class="nav-item" onclick="navigate('vendas')">
+      <span class="icon">💰</span> Histórico de Vendas
+    </div>
+    <div class="nav-item" onclick="navigate('clientes')">
+      <span class="icon">👤</span> Clientes
+    </div>
+    <div class="nav-section">Config</div>
+    <div class="nav-item" onclick="navigate('config')">
+      <span class="icon">⚙️</span> Configurações
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div>MercaFácil <span class="version">v2.0</span></div>
+    <div id="sidebar-clock"></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div class="topbar">
+    <div class="topbar-title" id="topbar-title">Dashboard</div>
+    <div class="topbar-right">
+      <div class="topbar-date" id="topbar-date"></div>
+      <div class="topbar-store" id="store-name">🏪 Meu Mercadinho</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card green">
+          <div class="stat-label">Vendas Hoje</div>
+          <div class="stat-value green" id="dash-vendas-hoje">R$ 0,00</div>
+          <div class="stat-sub" id="dash-vendas-sub">0 transações</div>
+        </div>
+        <div class="stat-card orange">
+          <div class="stat-label">Vendas do Mês</div>
+          <div class="stat-value orange" id="dash-vendas-mes">R$ 0,00</div>
+          <div class="stat-sub" id="dash-mes-sub">Mês atual</div>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-label">Produtos Cadastrados</div>
+          <div class="stat-value purple" id="dash-produtos">0</div>
+          <div class="stat-sub">itens no catálogo</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-label">Estoque Crítico</div>
+          <div class="stat-value red" id="dash-critico">0</div>
+          <div class="stat-sub">produtos abaixo do mín.</div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-title">📈 Vendas — Últimos 7 dias</div>
+          <div class="chart-container">
+            <canvas id="chart-vendas"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🏷️ Top Produtos Vendidos</div>
+          <div class="chart-container">
+            <canvas id="chart-top"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">⚠️ Estoque Crítico</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Produto</th><th>Qtd</th><th>Mínimo</th><th>Status</th></tr></thead>
+              <tbody id="dash-estoque-critico"><tr><td colspan="4" style="text-align:center;color:var(--text3)">Carregando...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🕐 Últimas Vendas</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Hora</th><th>Itens</th><th>Total</th><th>Pgto</th></tr></thead>
+              <tbody id="dash-ultimas-vendas"><tr><td colspan="4" style="text-align:center;color:var(--text3)">Nenhuma venda hoje</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PDV ===== -->
+    <div class="page" id="page-pdv">
+      <div class="pdv-layout">
+        <div class="pdv-left">
+          <div class="pdv-search-bar">
+            <input type="text" id="pdv-search" placeholder="🔍  Buscar produto por nome ou código..." oninput="filterPDVProducts()" autofocus>
+            <button class="btn btn-secondary" onclick="clearCart()">🗑️ Limpar</button>
+          </div>
+          <div class="pdv-products-grid" id="pdv-products"></div>
+        </div>
+        <div class="pdv-right">
+          <div class="pdv-cart-header">
+            <span>🛒 Carrinho</span>
+            <span id="cart-count" style="font-size:12px;color:var(--text3)">0 itens</span>
+          </div>
+          <div class="pdv-cart-items" id="cart-items">
+            <div style="text-align:center;padding:40px 20px;color:var(--text3)">
+              <div style="font-size:40px;margin-bottom:12px">🛒</div>
+              <div>Nenhum item adicionado</div>
+            </div>
+          </div>
+          <div class="pdv-cart-footer">
+            <div class="pdv-totals">
+              <div class="pdv-total-row"><span>Subtotal</span><span id="cart-subtotal">R$ 0,00</span></div>
+              <div class="pdv-total-row"><span>Desconto</span>
+                <span>-R$ <input type="number" id="pdv-desconto" min="0" value="0" style="width:60px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:2px 6px;font-size:13px" oninput="updateCartTotals()"></span>
+              </div>
+              <div class="pdv-total-row big"><span>TOTAL</span><span id="cart-total">R$ 0,00</span></div>
+            </div>
+            <div style="margin-bottom:10px">
+              <div class="form-group">
+                <label>Cliente (opcional)</label>
+                <select id="pdv-cliente" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:8px 10px;font-family:'DM Sans';font-size:13px">
+                  <option value="">Consumidor Final</option>
+                </select>
+              </div>
+            </div>
+            <div class="pdv-pay-btns">
+              <button class="pay-btn" onclick="finalizarVenda('dinheiro')">💵 Dinheiro</button>
+              <button class="pay-btn" onclick="finalizarVenda('cartao_debito')">💳 Débito</button>
+              <button class="pay-btn" onclick="finalizarVenda('cartao_credito')">💳 Crédito</button>
+              <button class="pay-btn" onclick="finalizarVenda('pix')">⚡ Pix</button>
+              <button class="pay-btn full" onclick="finalizarVenda('dinheiro')">✅ FINALIZAR VENDA</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ESTOQUE ===== -->
+    <div class="page" id="page-estoque">
+      <div class="stock-controls">
+        <input type="text" class="search-input" id="estoque-search" placeholder="🔍 Buscar produto..." oninput="renderEstoque()">
+        <button class="btn btn-primary" onclick="openModal('modal-entrada')">📥 Entrada</button>
+        <button class="btn btn-warn" onclick="openModal('modal-saida')">📤 Saída</button>
+        <button class="btn btn-secondary" onclick="openModal('modal-transferencia')">🔄 Transferência</button>
+        <select id="estoque-filter" onchange="renderEstoque()" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:9px 12px;font-family:'DM Sans';font-size:14px">
+          <option value="">Todos</option>
+          <option value="critico">Estoque Crítico</option>
+          <option value="ok">Estoque OK</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📦 Posição de Estoque</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Cód.</th><th>Produto</th><th>Categoria</th><th>Qtd Atual</th>
+                <th>Mínimo</th><th>Custo</th><th>Venda</th><th>Margem</th><th>Status</th><th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="estoque-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">📋 Histórico de Movimentações</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Data/Hora</th><th>Produto</th><th>Tipo</th><th>Qtd</th><th>Ref.</th><th>Observação</th></tr></thead>
+            <tbody id="movimentacao-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PRODUTOS ===== -->
+    <div class="page" id="page-produtos">
+      <div style="display:flex;gap:10px;margin-bottom:20px;align-items:center">
+        <input type="text" class="search-input" id="produtos-search" placeholder="🔍 Buscar produto..." oninput="renderProdutos()">
+        <button class="btn btn-primary" onclick="openModal('modal-produto')">+ Novo Produto</button>
+        <button class="btn btn-secondary" onclick="openModalCategoria()">🏷️ Categorias</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Cód.</th><th>Produto</th><th>Categoria</th><th>Unidade</th><th>Preço Custo</th><th>Preço Venda</th><th>Estoque</th><th>Status</th><th>Ações</th></tr>
+            </thead>
+            <tbody id="produtos-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== NOTAS ===== -->
+    <div class="page" id="page-notas">
+      <div style="display:flex;gap:10px;margin-bottom:20px;align-items:center;flex-wrap:wrap">
+        <input type="text" class="search-input" id="notas-search" placeholder="🔍 Buscar por nota ou fornecedor..." oninput="renderNotas()" style="flex:1;min-width:200px">
+        <button class="btn btn-primary btn-lg" onclick="openModal('modal-nota')" style="white-space:nowrap">
+          📦 + Nova Entrada de Compra
+        </button>
+      </div>
+
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+        <div class="stat-card purple">
+          <div class="stat-label">Total Compras (mês)</div>
+          <div class="stat-value purple" id="nota-total-mes">R$ 0,00</div>
+        </div>
+        <div class="stat-card orange">
+          <div class="stat-label">Notas Este Mês</div>
+          <div class="stat-value orange" id="nota-count-mes">0</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Último Fornecedor</div>
+          <div class="stat-value green" style="font-size:16px" id="nota-ultimo-forn">—</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-label">Total de Produtos Comprados</div>
+          <div class="stat-value red" id="nota-total-prod">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📄 Histórico de Entradas de Compra</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nº Nota</th><th>Fornecedor</th><th>Data</th><th>Produtos</th><th>Qtd Total</th><th>Total</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody id="notas-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ORDENS DE SERVIÇO ===== -->
+    <div class="page" id="page-os">
+      <div class="os-toolbar">
+        <input type="text" class="search-input" id="os-search" placeholder="🔍 Buscar por nº, cliente ou IMEI..." oninput="renderOS()" style="flex:1;min-width:200px">
+        <select id="os-filter-status" onchange="renderOS()" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:9px 12px;font-family:'DM Sans';font-size:14px">
+          <option value="">Todos os status</option>
+          <option value="aberta">Aberta</option>
+          <option value="em_analise">Em Análise</option>
+          <option value="aguardando_aprovacao">Aguardando Aprovação</option>
+          <option value="em_reparo">Em Reparo</option>
+          <option value="finalizada">Finalizada</option>
+          <option value="entregue">Entregue</option>
+        </select>
+        <div class="os-view-toggle">
+          <button id="os-view-kanban-btn" class="active" onclick="setOSView('kanban')">📋 Kanban</button>
+          <button id="os-view-lista-btn" onclick="setOSView('lista')">📑 Lista</button>
+        </div>
+        <button class="btn btn-primary btn-lg" onclick="openModalOS()">🔧 + Nova OS</button>
+      </div>
+
+      <div class="stats-grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:20px">
+        <div class="stat-card purple"><div class="stat-label">OS Abertas</div><div class="stat-value purple" id="os-stat-abertas">0</div></div>
+        <div class="stat-card orange"><div class="stat-label">Em Reparo</div><div class="stat-value orange" id="os-stat-reparo">0</div></div>
+        <div class="stat-card green"><div class="stat-label">Finalizadas (mês)</div><div class="stat-value green" id="os-stat-finalizadas">0</div></div>
+        <div class="stat-card red"><div class="stat-label">Aguard. Aprovação</div><div class="stat-value red" id="os-stat-aprovacao">0</div></div>
+        <div class="stat-card purple"><div class="stat-label">Faturamento OS (mês)</div><div class="stat-value purple" id="os-stat-faturamento" style="font-size:20px">R$ 0,00</div></div>
+      </div>
+
+      <div id="os-kanban-view">
+        <div class="kanban-board" id="os-kanban-board"></div>
+      </div>
+      <div id="os-lista-view" style="display:none">
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nº OS</th><th>Cliente</th><th>Aparelho</th><th>Técnico</th><th>Entrada</th><th>Previsão</th><th>Valor</th><th>Status</th><th>Ações</th></tr></thead>
+              <tbody id="os-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TRANSFERÊNCIAS ENTRE LOJAS ===== -->
+    <div class="page" id="page-transferencias">
+      <div style="display:flex;gap:10px;margin-bottom:20px;align-items:center;flex-wrap:wrap">
+        <input type="text" class="search-input" id="transf-search" placeholder="🔍 Buscar produto ou loja..." oninput="renderTransferencias()" style="flex:1;min-width:200px">
+        <button class="btn btn-secondary" onclick="openModal('modal-loja')">🏪 Gerenciar Lojas</button>
+        <button class="btn btn-primary btn-lg" onclick="openModalTransferencia()">🚚 + Nova Transferência</button>
+      </div>
+
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+        <div class="stat-card orange"><div class="stat-label">Em Trânsito</div><div class="stat-value orange" id="transf-stat-transito">0</div></div>
+        <div class="stat-card green"><div class="stat-label">Recebidas (mês)</div><div class="stat-value green" id="transf-stat-recebidas">0</div></div>
+        <div class="stat-card purple"><div class="stat-label">Enviadas (mês)</div><div class="stat-value purple" id="transf-stat-enviadas">0</div></div>
+        <div class="stat-card red"><div class="stat-label">Lojas Cadastradas</div><div class="stat-value red" id="transf-stat-lojas">0</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🚚 Movimentações entre Lojas</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Data</th><th>Produto</th><th>Qtd</th><th>Origem</th><th>Destino</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody id="transferencias-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== RMA / TROCAS ===== -->
+    <div class="page" id="page-rma">
+      <div style="display:flex;gap:10px;margin-bottom:20px;align-items:center;flex-wrap:wrap">
+        <input type="text" class="search-input" id="rma-search" placeholder="🔍 Buscar produto ou cliente..." oninput="renderRMA()" style="flex:1;min-width:200px">
+        <select id="rma-filter-status" onchange="renderRMA()" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:9px 12px;font-family:'DM Sans';font-size:14px">
+          <option value="">Todos os status</option>
+          <option value="aberto">Aberto</option>
+          <option value="analise">Em Análise</option>
+          <option value="aprovado">Aprovado</option>
+          <option value="recusado">Recusado</option>
+          <option value="concluido">Concluído</option>
+        </select>
+        <button class="btn btn-primary btn-lg" onclick="openModalRMA()">↩️ + Novo RMA / Troca</button>
+      </div>
+
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+        <div class="stat-card orange"><div class="stat-label">Em Aberto</div><div class="stat-value orange" id="rma-stat-aberto">0</div></div>
+        <div class="stat-card purple"><div class="stat-label">Em Análise</div><div class="stat-value purple" id="rma-stat-analise">0</div></div>
+        <div class="stat-card green"><div class="stat-label">Concluídos (mês)</div><div class="stat-value green" id="rma-stat-concluido">0</div></div>
+        <div class="stat-card red"><div class="stat-label">Valor em RMA</div><div class="stat-value red" id="rma-stat-valor" style="font-size:20px">R$ 0,00</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">↩️ Histórico de RMA / Trocas / Garantias</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Data</th><th>Tipo</th><th>Produto</th><th>Cliente</th><th>Motivo</th><th>Valor</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody id="rma-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== RELATÓRIOS ===== -->
+    <div class="page" id="page-relatorios">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+        <div class="period-tabs">
+          <button class="period-tab active" data-period="mensal" onclick="setRelatorioPeriodo('mensal')">Mensal</button>
+          <button class="period-tab" data-period="bimestral" onclick="setRelatorioPeriodo('bimestral')">Bimestral</button>
+          <button class="period-tab" data-period="trimestral" onclick="setRelatorioPeriodo('trimestral')">Trimestral</button>
+          <button class="period-tab" data-period="anual" onclick="setRelatorioPeriodo('anual')">Anual</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="date" id="rel-data-ini" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:8px 10px;font-family:'DM Sans';font-size:13px">
+          <span style="color:var(--text3)">até</span>
+          <input type="date" id="rel-data-fim" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:8px 10px;font-family:'DM Sans';font-size:13px">
+          <button class="btn btn-secondary btn-sm" onclick="renderRelatorios()">🔍 Aplicar</button>
+        </div>
+      </div>
+
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+        <div class="stat-card green"><div class="stat-label">Faturamento Total</div><div class="stat-value green" id="rel-faturamento">R$ 0,00</div></div>
+        <div class="stat-card orange"><div class="stat-label">Ticket Médio</div><div class="stat-value orange" id="rel-ticket">R$ 0,00</div></div>
+        <div class="stat-card purple"><div class="stat-label">Lucro Estimado</div><div class="stat-value purple" id="rel-lucro">R$ 0,00</div></div>
+        <div class="stat-card red"><div class="stat-label">Total de Vendas + OS</div><div class="stat-value red" id="rel-total-transacoes">0</div></div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-title">📈 Faturamento por Período</div>
+          <div class="chart-container"><canvas id="chart-rel-faturamento"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">🏷️ Produtos/Serviços Mais Vendidos</div>
+          <div class="chart-container"><canvas id="chart-rel-top"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">💳 Vendas por Forma de Pagamento</div>
+          <div class="chart-container"><canvas id="chart-rel-pgto"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">🔧 Indicadores de Ordens de Serviço</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Indicador</th><th>Valor</th></tr></thead>
+              <tbody id="rel-os-indicadores"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="page" id="page-vendas">
+      <div style="display:flex;gap:10px;margin-bottom:20px;align-items:center;flex-wrap:wrap">
+        <input type="date" id="vendas-data-ini" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:9px 12px;font-family:'DM Sans';font-size:13px">
+        <input type="date" id="vendas-data-fim" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:9px 12px;font-family:'DM Sans';font-size:13px">
+        <button class="btn btn-primary" onclick="renderVendas()">🔍 Filtrar</button>
+        <select id="vendas-pgto" onchange="renderVendas()" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:9px 12px;font-family:'DM Sans';font-size:14px">
+          <option value="">Todas formas de pagamento</option>
+          <option value="dinheiro">Dinheiro</option>
+          <option value="cartao_debito">Cartão Débito</option>
+          <option value="cartao_credito">Cartão Crédito</option>
+          <option value="pix">Pix</option>
+        </select>
+      </div>
+
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+        <div class="stat-card green"><div class="stat-label">Total Período</div><div class="stat-value green" id="venda-total-periodo">R$ 0,00</div></div>
+        <div class="stat-card orange"><div class="stat-label">Ticket Médio</div><div class="stat-value orange" id="venda-ticket-medio">R$ 0,00</div></div>
+        <div class="stat-card purple"><div class="stat-label">Nº Vendas</div><div class="stat-value purple" id="venda-count">0</div></div>
+        <div class="stat-card red"><div class="stat-label">Descontos</div><div class="stat-value red" id="venda-descontos">R$ 0,00</div></div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nº</th><th>Data/Hora</th><th>Cliente</th><th>Itens</th><th>Subtotal</th><th>Desconto</th><th>Total</th><th>Pgto</th><th>Ações</th></tr></thead>
+            <tbody id="vendas-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CLIENTES ===== -->
+    <div class="page" id="page-clientes">
+      <div style="display:flex;gap:10px;margin-bottom:20px">
+        <input type="text" class="search-input" id="clientes-search" placeholder="🔍 Buscar cliente..." oninput="renderClientes()">
+        <button class="btn btn-primary" onclick="openModal('modal-cliente')">+ Novo Cliente</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nome</th><th>CPF/CNPJ</th><th>Telefone</th><th>E-mail</th><th>Endereço</th><th>Compras</th><th>Total Gasto</th><th>Ações</th></tr></thead>
+            <tbody id="clientes-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CONFIG ===== -->
+    <div class="page" id="page-config">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🏪 Dados da Empresa</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nome do Estabelecimento</label>
+              <input type="text" id="conf-nome" placeholder="Meu Mercadinho">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>CNPJ</label>
+              <input type="text" id="conf-cnpj" placeholder="00.000.000/0001-00">
+            </div>
+            <div class="form-group">
+              <label>Telefone</label>
+              <input type="text" id="conf-tel" placeholder="(00) 00000-0000">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Endereço</label>
+              <input type="text" id="conf-end" placeholder="Rua, número, bairro">
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="salvarConfig()">💾 Salvar</button>
+        </div>
+        <div class="card">
+          <div class="card-title">🗄️ Banco de Dados</div>
+          <p style="color:var(--text2);font-size:14px;margin-bottom:16px">Gerencie o banco de dados do sistema.</p>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <button class="btn btn-secondary" onclick="exportarDB()">📥 Exportar Backup</button>
+            <button class="btn btn-secondary" onclick="importarDB()">📤 Importar Backup</button>
+            <button class="btn btn-danger" onclick="resetDB()">⚠️ Resetar Dados</button>
+          </div>
+          <div style="margin-top:16px;padding:12px;background:var(--surface2);border-radius:var(--radius-sm)">
+            <div style="font-size:12px;color:var(--text3);margin-bottom:6px">Status do Banco</div>
+            <div style="font-size:13px;color:var(--accent)">✅ SQLite — Funcionando</div>
+            <div style="font-size:12px;color:var(--text3);margin-top:4px" id="db-stats"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ===== MODALS ===== -->
+
+<!-- Modal Produto -->
+<div class="modal-overlay" id="modal-produto">
+  <div class="modal">
+    <div class="modal-title" id="modal-produto-title">➕ Novo Produto</div>
+    <input type="hidden" id="prod-edit-id">
+    <div class="form-row">
+      <div class="form-group" style="max-width:120px">
+        <label>Código de Barras</label>
+        <input type="text" id="prod-codigo" placeholder="Auto">
+      </div>
+      <div class="form-group">
+        <label>Nome do Produto *</label>
+        <input type="text" id="prod-nome" placeholder="Nome do produto">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Categoria</label>
+        <select id="prod-categoria">
+          <option value="Outros">Outros</option>
+        </select>
+      </div>
+      <div class="form-group" style="max-width:100px">
+        <label>Unidade</label>
+        <select id="prod-unidade">
+          <option value="un">un</option>
+          <option value="kg">kg</option>
+          <option value="g">g</option>
+          <option value="L">L</option>
+          <option value="ml">ml</option>
+          <option value="cx">cx</option>
+          <option value="pct">pct</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Preço de Custo (R$)</label>
+        <input type="number" id="prod-custo" min="0" step="0.01" placeholder="0,00">
+      </div>
+      <div class="form-group">
+        <label>Preço de Venda (R$)</label>
+        <input type="number" id="prod-preco" min="0" step="0.01" placeholder="0,00">
+      </div>
+      <div class="form-group">
+        <label>Estoque Mínimo</label>
+        <input type="number" id="prod-minimo" min="0" value="5">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Estoque Inicial</label>
+        <input type="number" id="prod-estoque" min="0" value="0">
+      </div>
+      <div class="form-group">
+        <label>Localização</label>
+        <input type="text" id="prod-localizacao" placeholder="Corredor A, Prateleira 1">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-produto')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarProduto()">💾 Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Entrada Estoque -->
+<div class="modal-overlay" id="modal-entrada">
+  <div class="modal">
+    <div class="modal-title">📥 Entrada de Estoque</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Produto *</label>
+        <select id="ent-produto"><option value="">Selecione...</option></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Quantidade *</label>
+        <input type="number" id="ent-qtd" min="1" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label>Custo Unitário (R$)</label>
+        <input type="number" id="ent-custo" min="0" step="0.01" placeholder="0,00">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nota Fiscal / Referência</label>
+        <input type="text" id="ent-ref" placeholder="NF-001">
+      </div>
+      <div class="form-group">
+        <label>Fornecedor</label>
+        <input type="text" id="ent-forn" placeholder="Nome do fornecedor">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Observação</label>
+        <input type="text" id="ent-obs" placeholder="Opcional">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-entrada')">Cancelar</button>
+      <button class="btn btn-primary" onclick="registrarEntrada()">📥 Registrar Entrada</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Saída Estoque -->
+<div class="modal-overlay" id="modal-saida">
+  <div class="modal">
+    <div class="modal-title">📤 Saída de Estoque</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Produto *</label>
+        <select id="sai-produto"><option value="">Selecione...</option></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Quantidade *</label>
+        <input type="number" id="sai-qtd" min="1" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label>Motivo</label>
+        <select id="sai-motivo">
+          <option value="consumo">Consumo Interno</option>
+          <option value="perda">Perda/Quebra</option>
+          <option value="vencido">Produto Vencido</option>
+          <option value="ajuste">Ajuste de Inventário</option>
+          <option value="outro">Outro</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Observação</label>
+        <input type="text" id="sai-obs" placeholder="Opcional">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-saida')">Cancelar</button>
+      <button class="btn btn-warn" onclick="registrarSaida()">📤 Registrar Saída</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Transferencia -->
+<div class="modal-overlay" id="modal-transferencia">
+  <div class="modal">
+    <div class="modal-title">🔄 Transferência</div>
+    <p style="color:var(--text2);font-size:14px;margin-bottom:16px">Transferir estoque entre localizações ou registrar movimentação especial.</p>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Produto *</label>
+        <select id="trf-produto"><option value="">Selecione...</option></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Quantidade</label>
+        <input type="number" id="trf-qtd" min="1" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label>De (Origem)</label>
+        <input type="text" id="trf-origem" placeholder="Depósito A">
+      </div>
+      <div class="form-group">
+        <label>Para (Destino)</label>
+        <input type="text" id="trf-destino" placeholder="Prateleira B">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Observação</label>
+        <input type="text" id="trf-obs" placeholder="Motivo da transferência">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-transferencia')">Cancelar</button>
+      <button class="btn btn-primary" onclick="registrarTransferencia()">🔄 Transferir</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Nota — Entrada de Compra Completa -->
+<div class="modal-overlay" id="modal-nota">
+  <div class="modal" style="max-width:900px;width:96vw">
+    <div class="modal-title">📦 Nova Entrada de Compra</div>
+
+    <!-- Cabeçalho da nota -->
+    <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:16px;border:1px solid var(--border)">
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-weight:600;margin-bottom:10px">Dados da Nota Fiscal</div>
+      <div style="display:grid;grid-template-columns:140px 1fr 160px 160px;gap:12px">
+        <div class="form-group" style="margin:0">
+          <label>Nº da Nota</label>
+          <input type="text" id="nota-num" placeholder="NF-001">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label>Fornecedor *</label>
+          <input type="text" id="nota-forn" placeholder="Nome do fornecedor" list="forn-list">
+          <datalist id="forn-list"></datalist>
+        </div>
+        <div class="form-group" style="margin:0">
+          <label>Data de Emissão</label>
+          <input type="date" id="nota-data">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label>Forma de Pagamento</label>
+          <select id="nota-pgto" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:9px 10px;font-family:'DM Sans';font-size:13px;width:100%">
+            <option value="a_vista">À Vista</option>
+            <option value="prazo_30">Prazo 30 dias</option>
+            <option value="prazo_60">Prazo 60 dias</option>
+            <option value="prazo_90">Prazo 90 dias</option>
+            <option value="boleto">Boleto</option>
+            <option value="transferencia">Transferência</option>
+            <option value="cartao">Cartão</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra de busca + adicionar produto -->
+    <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:16px;border:1px solid var(--border)">
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-weight:600;margin-bottom:10px">Adicionar Produto</div>
+      <div style="display:grid;grid-template-columns:1fr 90px 120px auto;gap:10px;align-items:end">
+        <div class="form-group" style="margin:0;position:relative">
+          <label>Buscar Produto *</label>
+          <input type="text" id="nota-prod-busca" placeholder="🔍 Digite o nome ou código..." autocomplete="off"
+            oninput="notaBuscaProduto()" onkeydown="notaBuscaKeydown(event)"
+            style="width:100%">
+          <div id="nota-prod-dropdown" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--accent);border-radius:0 0 var(--radius-sm) var(--radius-sm);z-index:300;max-height:200px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,0.4)"></div>
+        </div>
+        <div class="form-group" style="margin:0">
+          <label>Quantidade</label>
+          <input type="number" id="nota-add-qtd" min="1" value="1" onkeydown="if(event.key==='Enter')addNotaItemFromSearch()">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label>Custo Unit. (R$)</label>
+          <input type="number" id="nota-add-custo" min="0" step="0.01" placeholder="0,00" onkeydown="if(event.key==='Enter')addNotaItemFromSearch()">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label>&nbsp;</label>
+          <button class="btn btn-primary" onclick="addNotaItemFromSearch()" style="white-space:nowrap">+ Adicionar</button>
+        </div>
+      </div>
+      <input type="hidden" id="nota-add-prod-id">
+      <input type="hidden" id="nota-add-prod-nome">
+    </div>
+
+    <!-- Tabela de itens -->
+    <div style="border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;margin-bottom:16px">
+      <div style="background:var(--surface2);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)">
+        <span style="font-size:12px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:0.5px">🛒 Itens da Compra</span>
+        <span id="nota-item-count" style="font-size:12px;color:var(--text3)">0 produtos</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead>
+            <tr style="border-bottom:1px solid var(--border)">
+              <th style="padding:9px 14px;text-align:left;font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;width:40px">#</th>
+              <th style="padding:9px 14px;text-align:left;font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Produto</th>
+              <th style="padding:9px 14px;text-align:center;font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;width:100px">Quantidade</th>
+              <th style="padding:9px 14px;text-align:right;font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;width:130px">Custo Unit.</th>
+              <th style="padding:9px 14px;text-align:right;font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;width:130px">Subtotal</th>
+              <th style="padding:9px 14px;text-align:center;font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;width:60px">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="nota-itens-tbody">
+            <tr id="nota-empty-row">
+              <td colspan="6" style="text-align:center;padding:32px;color:var(--text3)">
+                <div style="font-size:32px;margin-bottom:8px">📦</div>
+                Nenhum produto adicionado. Busque acima para incluir itens.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Totalizador -->
+    <div style="display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end">
+      <div class="form-group" style="margin:0">
+        <label>Observações</label>
+        <input type="text" id="nota-obs" placeholder="Observações adicionais (opcional)">
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 20px;min-width:280px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:13px;color:var(--text2)">Total de Itens</span>
+          <span style="font-size:13px;color:var(--text);font-weight:600" id="nota-sum-itens">0</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:13px;color:var(--text2)">Qtd. Total</span>
+          <span style="font-size:13px;color:var(--text);font-weight:600" id="nota-sum-qtd">0 unid.</span>
+        </div>
+        <div style="border-top:1px solid var(--border);margin:10px 0"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Syne';font-size:14px;font-weight:700;color:var(--text2)">TOTAL DA COMPRA</span>
+          <span style="font-family:'Syne';font-size:22px;font-weight:800;color:var(--accent)" id="nota-total-calc">R$ 0,00</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer" style="margin-top:16px">
+      <button class="btn btn-secondary" onclick="closeModal('modal-nota')">Cancelar</button>
+      <button class="btn btn-primary btn-lg" onclick="salvarNota()">💾 Salvar Entrada de Compra</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Cliente -->
+<div class="modal-overlay" id="modal-cliente">
+  <div class="modal">
+    <div class="modal-title" id="modal-cliente-title">👤 Novo Cliente</div>
+    <input type="hidden" id="cli-edit-id">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nome Completo *</label>
+        <input type="text" id="cli-nome" placeholder="Nome do cliente">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>CPF / CNPJ</label>
+        <input type="text" id="cli-cpf" placeholder="000.000.000-00">
+      </div>
+      <div class="form-group">
+        <label>Telefone</label>
+        <input type="text" id="cli-tel" placeholder="(00) 00000-0000">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>E-mail</label>
+        <input type="email" id="cli-email" placeholder="email@exemplo.com">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Endereço</label>
+        <input type="text" id="cli-end" placeholder="Rua, número, bairro, cidade">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-cliente')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarCliente()">💾 Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Modal OS — Ordem de Serviço (Completo)                       -->
+<!-- ============================================================ -->
+<div class="modal-overlay" id="modal-os">
+  <div class="modal" style="max-width:920px;width:96vw">
+    <div class="modal-title" id="modal-os-title">🔧 Nova Ordem de Serviço</div>
+    <input type="hidden" id="os-edit-id">
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="os-tab-dados" onclick="switchOSTab('os-tab-dados')">📋 Dados</button>
+      <button class="tab-btn" data-tab="os-tab-checklist" onclick="switchOSTab('os-tab-checklist')">✅ Checklist</button>
+      <button class="tab-btn" data-tab="os-tab-orcamento" onclick="switchOSTab('os-tab-orcamento')">💰 Orçamento</button>
+      <button class="tab-btn" data-tab="os-tab-anexos" onclick="switchOSTab('os-tab-anexos')">📎 Anexos</button>
+      <button class="tab-btn" data-tab="os-tab-historico" onclick="switchOSTab('os-tab-historico')">🕐 Histórico</button>
+      <button class="tab-btn" data-tab="os-tab-assinatura" onclick="switchOSTab('os-tab-assinatura')">✍️ Assinatura</button>
+    </div>
+
+    <!-- TAB: DADOS -->
+    <div class="tab-content active" id="os-tab-dados">
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-weight:600;margin-bottom:10px">👤 Cliente</div>
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label>Nome do Cliente *</label>
+          <input type="text" id="os-cliente-nome" placeholder="Nome completo" list="os-cliente-list">
+          <datalist id="os-cliente-list"></datalist>
+        </div>
+        <div class="form-group">
+          <label>Telefone / WhatsApp *</label>
+          <input type="text" id="os-cliente-tel" placeholder="(00) 00000-0000">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>CPF / CNPJ</label>
+          <input type="text" id="os-cliente-cpf" placeholder="000.000.000-00">
+        </div>
+        <div class="form-group">
+          <label>E-mail</label>
+          <input type="email" id="os-cliente-email" placeholder="email@exemplo.com">
+        </div>
+      </div>
+
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-weight:600;margin:18px 0 10px">📱 Aparelho</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Marca *</label>
+          <input type="text" id="os-aparelho-marca" placeholder="Samsung, Apple, Motorola...">
+        </div>
+        <div class="form-group">
+          <label>Modelo *</label>
+          <input type="text" id="os-aparelho-modelo" placeholder="Galaxy S23, iPhone 13...">
+        </div>
+        <div class="form-group">
+          <label>IMEI / Nº Série</label>
+          <input type="text" id="os-aparelho-imei" placeholder="000000000000000">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Estado do Aparelho</label>
+          <select id="os-aparelho-estado">
+            <option value="bom">Bom estado</option>
+            <option value="regular">Estado regular</option>
+            <option value="ruim">Estado ruim / muito danificado</option>
+            <option value="nao_liga">Não liga</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Técnico Responsável</label>
+          <input type="text" id="os-tecnico" placeholder="Nome do técnico" list="os-tecnico-list">
+          <datalist id="os-tecnico-list"></datalist>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="os-status" onchange="onOSStatusPreview()">
+            <option value="aberta">🔵 Aberta</option>
+            <option value="em_analise">🟡 Em Análise</option>
+            <option value="aguardando_aprovacao">🟣 Aguardando Aprovação</option>
+            <option value="em_reparo">🟠 Em Reparo</option>
+            <option value="finalizada">🟢 Finalizada</option>
+            <option value="entregue">⚪ Entregue</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-weight:600;margin:18px 0 10px">🗓️ Datas</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Data de Entrada</label>
+          <input type="date" id="os-data-entrada">
+        </div>
+        <div class="form-group">
+          <label>Previsão de Conclusão</label>
+          <input type="date" id="os-data-previsao">
+        </div>
+        <div class="form-group">
+          <label>Data de Conclusão</label>
+          <input type="date" id="os-data-conclusao">
+        </div>
+        <div class="form-group">
+          <label>Garantia (dias)</label>
+          <input type="number" id="os-garantia" min="0" value="90">
+        </div>
+      </div>
+
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-weight:600;margin:18px 0 10px">📝 Problema e Diagnóstico</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Problema Relatado pelo Cliente *</label>
+          <textarea id="os-problema" rows="3" placeholder="Descreva o que o cliente relatou..." style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:9px 12px;font-family:'DM Sans';font-size:14px;resize:vertical"></textarea>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Diagnóstico Técnico</label>
+          <textarea id="os-diagnostico" rows="3" placeholder="Diagnóstico detalhado realizado pelo técnico..." style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:9px 12px;font-family:'DM Sans';font-size:14px;resize:vertical"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: CHECKLIST -->
+    <div class="tab-content" id="os-tab-checklist">
+      <p style="color:var(--text2);font-size:13px;margin-bottom:14px">Marque os itens verificados na entrada do dispositivo:</p>
+      <div class="checklist-grid" id="os-checklist-grid"></div>
+    </div>
+
+    <!-- TAB: ORÇAMENTO -->
+    <div class="tab-content" id="os-tab-orcamento">
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-weight:600;margin-bottom:10px">🔩 Peças / Produtos Utilizados</div>
+      <div style="display:flex;gap:10px;margin-bottom:14px;align-items:end">
+        <div class="form-group" style="margin:0;flex:2">
+          <label>Buscar produto do estoque (opcional)</label>
+          <input type="text" id="os-peca-busca" placeholder="🔍 Nome do produto..." list="os-peca-list" oninput="osPecaSelecionar(this.value)">
+          <datalist id="os-peca-list"></datalist>
+        </div>
+        <div class="form-group" style="margin:0;max-width:200px">
+          <label>Ou descrição livre</label>
+          <input type="text" id="os-peca-desc" placeholder="Ex: Tela Original">
+        </div>
+        <div class="form-group" style="margin:0;max-width:80px">
+          <label>Qtd</label>
+          <input type="number" id="os-peca-qtd" min="1" value="1">
+        </div>
+        <div class="form-group" style="margin:0;max-width:110px">
+          <label>Valor Unit.</label>
+          <input type="number" id="os-peca-valor" min="0" step="0.01" placeholder="0,00">
+        </div>
+        <button class="btn btn-primary" onclick="addOSPeca()">+ Add</button>
+      </div>
+      <div id="os-pecas-container" style="margin-bottom:16px"></div>
+
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-weight:600;margin-bottom:10px">🛠️ Mão de Obra</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Valor da Mão de Obra (R$)</label>
+          <input type="number" id="os-mao-obra" min="0" step="0.01" placeholder="0,00" oninput="calcOSTotal()">
+        </div>
+        <div class="form-group">
+          <label>Desconto (R$)</label>
+          <input type="number" id="os-desconto" min="0" step="0.01" placeholder="0,00" oninput="calcOSTotal()">
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px 20px;margin-top:10px">
+        <div>
+          <div style="font-size:12px;color:var(--text2)">Peças: <span id="os-sum-pecas">R$ 0,00</span> · Mão de obra: <span id="os-sum-mo">R$ 0,00</span></div>
+        </div>
+        <div>
+          <span style="font-family:'Syne';font-size:14px;font-weight:700;color:var(--text2);margin-right:10px">TOTAL DO ORÇAMENTO</span>
+          <span style="font-family:'Syne';font-size:24px;font-weight:800;color:var(--accent)" id="os-total-calc">R$ 0,00</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: ANEXOS -->
+    <div class="tab-content" id="os-tab-anexos">
+      <p style="color:var(--text2);font-size:13px;margin-bottom:14px">Anexe fotos do aparelho ou comprovantes:</p>
+      <input type="file" id="os-anexo-input" accept="image/*" multiple onchange="addOSAnexos(this.files)" style="display:none">
+      <button class="btn btn-secondary" onclick="document.getElementById('os-anexo-input').click()">📎 Selecionar Arquivos</button>
+      <div id="os-anexos-container" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"></div>
+    </div>
+
+    <!-- TAB: HISTÓRICO -->
+    <div class="tab-content" id="os-tab-historico">
+      <div class="timeline" id="os-historico-timeline">
+        <div style="color:var(--text3);font-size:13px;padding-left:0">Histórico disponível após salvar a OS.</div>
+      </div>
+    </div>
+
+    <!-- TAB: ASSINATURA -->
+    <div class="tab-content" id="os-tab-assinatura">
+      <p style="color:var(--text2);font-size:13px;margin-bottom:14px">Assinatura do cliente confirmando recebimento / aprovação:</p>
+      <div class="sig-pad-wrap">
+        <canvas id="sig-canvas"></canvas>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn btn-secondary btn-sm" onclick="clearSignature()">🗑️ Limpar Assinatura</button>
+        <span id="os-sig-status" style="font-size:12px;color:var(--text3);align-self:center">Assinatura pendente</span>
+      </div>
+    </div>
+
+    <!-- AUTOMAÇÃO WHATSAPP -->
+    <div style="background:rgba(37,211,102,0.08);border:1px solid rgba(37,211,102,0.3);border-radius:var(--radius-sm);padding:14px 16px;margin-top:18px">
+      <div style="font-size:12px;color:#25d366;font-weight:700;margin-bottom:8px">📲 NOTIFICAÇÕES WHATSAPP</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-whatsapp btn-sm" onclick="enviarWhatsAppOS('abertura')">✅ Abertura da OS</button>
+        <button class="btn btn-whatsapp btn-sm" onclick="enviarWhatsAppOS('orcamento')">💰 Aprovação Orçamento</button>
+        <button class="btn btn-whatsapp btn-sm" onclick="enviarWhatsAppOS('finalizacao')">🏁 Finalização</button>
+        <button class="btn btn-whatsapp btn-sm" onclick="enviarWhatsAppOS('pronto')">📦 Aparelho Pronto</button>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-top:8px">Abre o WhatsApp com a mensagem pronta para envio ao cliente.</div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-os')">Cancelar</button>
+      <button class="btn btn-danger" id="os-delete-btn" style="display:none" onclick="excluirOS()">🗑️ Excluir</button>
+      <button class="btn btn-primary btn-lg" onclick="salvarOS()">💾 Salvar Ordem de Serviço</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Lojas -->
+<div class="modal-overlay" id="modal-loja">
+  <div class="modal">
+    <div class="modal-title">🏪 Gerenciar Lojas</div>
+    <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:14px;margin-bottom:16px">
+      <div class="form-row" style="margin-bottom:8px">
+        <div class="form-group">
+          <label>Nome da Loja</label>
+          <input type="text" id="loja-nome" placeholder="Ex: Loja Centro">
+        </div>
+        <div class="form-group">
+          <label>Telefone</label>
+          <input type="text" id="loja-tel" placeholder="(00) 00000-0000">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Endereço</label>
+          <input type="text" id="loja-end" placeholder="Endereço completo">
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="salvarLoja()">+ Adicionar Loja</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nome</th><th>Telefone</th><th>Endereço</th><th>Ações</th></tr></thead>
+        <tbody id="lojas-table"></tbody>
+      </table>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-loja')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Transferência entre Lojas -->
+<div class="modal-overlay" id="modal-transferencia-loja">
+  <div class="modal">
+    <div class="modal-title">🚚 Nova Transferência entre Lojas</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Produto *</label>
+        <select id="tl-produto"><option value="">Selecione...</option></select>
+      </div>
+      <div class="form-group" style="max-width:120px">
+        <label>Quantidade *</label>
+        <input type="number" id="tl-qtd" min="1" placeholder="0">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Loja de Origem *</label>
+        <select id="tl-origem"><option value="">Selecione...</option></select>
+      </div>
+      <div class="form-group">
+        <label>Loja de Destino *</label>
+        <select id="tl-destino"><option value="">Selecione...</option></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Observação</label>
+        <input type="text" id="tl-obs" placeholder="Motivo da transferência">
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--text3)">Ao enviar, o estoque é debitado automaticamente da loja de origem (se for a loja atual). A confirmação de recebimento credita o estoque na loja de destino.</p>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-transferencia-loja')">Cancelar</button>
+      <button class="btn btn-primary" onclick="registrarTransferenciaLoja()">🚚 Enviar Transferência</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal RMA / Trocas -->
+<div class="modal-overlay" id="modal-rma">
+  <div class="modal">
+    <div class="modal-title" id="modal-rma-title">↩️ Novo RMA / Troca</div>
+    <input type="hidden" id="rma-edit-id">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Tipo *</label>
+        <select id="rma-tipo">
+          <option value="troca">Troca</option>
+          <option value="devolucao">Devolução</option>
+          <option value="garantia">Garantia / Defeito</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="rma-status">
+          <option value="aberto">Aberto</option>
+          <option value="analise">Em Análise</option>
+          <option value="aprovado">Aprovado</option>
+          <option value="recusado">Recusado</option>
+          <option value="concluido">Concluído</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Produto *</label>
+        <select id="rma-produto"><option value="">Selecione...</option></select>
+      </div>
+      <div class="form-group" style="max-width:120px">
+        <label>Valor (R$)</label>
+        <input type="number" id="rma-valor" min="0" step="0.01" placeholder="0,00">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Cliente</label>
+        <input type="text" id="rma-cliente" placeholder="Nome do cliente" list="rma-cliente-list">
+        <datalist id="rma-cliente-list"></datalist>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Motivo / Descrição *</label>
+        <textarea id="rma-motivo" rows="3" placeholder="Descreva o motivo da troca/devolução/garantia..." style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:9px 12px;font-family:'DM Sans';font-size:14px;resize:vertical"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-rma')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarRMA()">💾 Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Recibo -->
+<div class="modal-overlay" id="modal-recibo">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-title">🧾 Comprovante de Venda</div>
+    <div id="recibo-content"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-recibo')">Fechar</button>
+      <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimir</button>
+    </div>
+  </div>
+</div>
+
+<!-- Notification -->
+<div id="notification"></div>
+
+<script>
+// ============================================================
+//  DATABASE — sql.js (SQLite no browser / Electron)
+// ============================================================
+let db;
+const STORAGE_KEY = 'mercafacil_db';
+
+async function initDB() {
+  const SQL = await initSqlJs({ locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/${f}` });
+
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    const arr = new Uint8Array(JSON.parse(saved));
+    db = new SQL.Database(arr);
+  } else {
+    db = new SQL.Database();
+  }
+
+  createTables();
+  loadConfig();
+  navigate('dashboard');
+}
+
+function saveDB() {
+  const data = db.export();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(data)));
+}
+
+function createTables() {
+  db.run(`
+    CREATE TABLE IF NOT EXISTS categorias (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nome TEXT NOT NULL UNIQUE
+    );
+
+    CREATE TABLE IF NOT EXISTS produtos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      codigo TEXT UNIQUE,
+      nome TEXT NOT NULL,
+      categoria TEXT DEFAULT 'Outros',
+      unidade TEXT DEFAULT 'un',
+      preco_custo REAL DEFAULT 0,
+      preco_venda REAL DEFAULT 0,
+      estoque_atual INTEGER DEFAULT 0,
+      estoque_minimo INTEGER DEFAULT 5,
+      localizacao TEXT DEFAULT '',
+      ativo INTEGER DEFAULT 1,
+      criado_em TEXT DEFAULT (datetime('now','localtime'))
+    );
+
+    CREATE TABLE IF NOT EXISTS movimentacoes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      produto_id INTEGER,
+      tipo TEXT, -- entrada, saida, venda, transferencia
+      quantidade INTEGER,
+      custo_unitario REAL DEFAULT 0,
+      referencia TEXT DEFAULT '',
+      fornecedor TEXT DEFAULT '',
+      observacao TEXT DEFAULT '',
+      data_hora TEXT DEFAULT (datetime('now','localtime')),
+      FOREIGN KEY(produto_id) REFERENCES produtos(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS vendas (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      cliente_id INTEGER DEFAULT NULL,
+      subtotal REAL DEFAULT 0,
+      desconto REAL DEFAULT 0,
+      total REAL DEFAULT 0,
+      forma_pagamento TEXT DEFAULT 'dinheiro',
+      data_hora TEXT DEFAULT (datetime('now','localtime')),
+      observacao TEXT DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS venda_itens (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      venda_id INTEGER,
+      produto_id INTEGER,
+      nome_produto TEXT,
+      quantidade INTEGER,
+      preco_unitario REAL,
+      total REAL,
+      FOREIGN KEY(venda_id) REFERENCES vendas(id),
+      FOREIGN KEY(produto_id) REFERENCES produtos(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS notas (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      numero TEXT,
+      fornecedor TEXT,
+      data TEXT,
+      total REAL DEFAULT 0,
+      observacao TEXT DEFAULT '',
+      status TEXT DEFAULT 'recebida',
+      criado_em TEXT DEFAULT (datetime('now','localtime'))
+    );
+
+    CREATE TABLE IF NOT EXISTS nota_itens (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nota_id INTEGER,
+      produto_id INTEGER,
+      nome_produto TEXT,
+      quantidade INTEGER,
+      custo_unitario REAL,
+      total REAL,
+      FOREIGN KEY(nota_id) REFERENCES notas(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS clientes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nome TEXT NOT NULL,
+      cpf_cnpj TEXT DEFAULT '',
+      telefone TEXT DEFAULT '',
+      email TEXT DEFAULT '',
+      endereco TEXT DEFAULT '',
+      criado_em TEXT DEFAULT (datetime('now','localtime'))
+    );
+
+    -- ===== ORDEM DE SERVIÇO =====
+    CREATE TABLE IF NOT EXISTS ordens_servico (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      numero TEXT,
+      cliente_nome TEXT,
+      cliente_telefone TEXT,
+      cliente_cpf TEXT DEFAULT '',
+      cliente_email TEXT DEFAULT '',
+      aparelho_marca TEXT,
+      aparelho_modelo TEXT,
+      aparelho_imei TEXT DEFAULT '',
+      aparelho_estado TEXT DEFAULT 'bom',
+      checklist TEXT DEFAULT '{}',
+      problema_relatado TEXT DEFAULT '',
+      diagnostico TEXT DEFAULT '',
+      tecnico TEXT DEFAULT '',
+      status TEXT DEFAULT 'aberta',
+      data_entrada TEXT,
+      data_previsao TEXT DEFAULT '',
+      data_conclusao TEXT DEFAULT '',
+      garantia_dias INTEGER DEFAULT 90,
+      valor_pecas REAL DEFAULT 0,
+      valor_mao_obra REAL DEFAULT 0,
+      desconto REAL DEFAULT 0,
+      valor_total REAL DEFAULT 0,
+      assinatura_cliente TEXT DEFAULT '',
+      criado_em TEXT DEFAULT (datetime('now','localtime')),
+      atualizado_em TEXT DEFAULT (datetime('now','localtime'))
+    );
+
+    CREATE TABLE IF NOT EXISTS os_pecas (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      os_id INTEGER,
+      produto_id INTEGER DEFAULT NULL,
+      descricao TEXT,
+      quantidade INTEGER DEFAULT 1,
+      valor_unitario REAL DEFAULT 0,
+      valor_total REAL DEFAULT 0,
+      FOREIGN KEY(os_id) REFERENCES ordens_servico(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS os_historico (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      os_id INTEGER,
+      status_anterior TEXT DEFAULT '',
+      status_novo TEXT DEFAULT '',
+      observacao TEXT DEFAULT '',
+      data_hora TEXT DEFAULT (datetime('now','localtime')),
+      FOREIGN KEY(os_id) REFERENCES ordens_servico(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS os_anexos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      os_id INTEGER,
+      nome TEXT,
+      data_url TEXT,
+      criado_em TEXT DEFAULT (datetime('now','localtime')),
+      FOREIGN KEY(os_id) REFERENCES ordens_servico(id)
+    );
+
+    -- ===== RMA / TROCAS =====
+    CREATE TABLE IF NOT EXISTS rma (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tipo TEXT DEFAULT 'troca',
+      produto_id INTEGER,
+      produto_nome TEXT,
+      cliente_nome TEXT DEFAULT '',
+      motivo TEXT DEFAULT '',
+      valor REAL DEFAULT 0,
+      status TEXT DEFAULT 'aberto',
+      data_abertura TEXT DEFAULT (datetime('now','localtime')),
+      data_conclusao TEXT DEFAULT ''
+    );
+
+    -- ===== LOJAS / TRANSFERÊNCIAS =====
+    CREATE TABLE IF NOT EXISTS lojas (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nome TEXT NOT NULL,
+      telefone TEXT DEFAULT '',
+      endereco TEXT DEFAULT '',
+      ativo INTEGER DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS transferencias_lojas (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      produto_id INTEGER,
+      produto_nome TEXT,
+      quantidade INTEGER,
+      loja_origem TEXT,
+      loja_destino TEXT,
+      status TEXT DEFAULT 'enviado',
+      observacao TEXT DEFAULT '',
+      data_envio TEXT DEFAULT (datetime('now','localtime')),
+      data_recebimento TEXT DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS configuracoes (
+      chave TEXT PRIMARY KEY,
+      valor TEXT
+    );
+  `);
+
+  // Seed categorias padrão
+  const cats = ['Bebidas','Alimentos','Limpeza','Higiene','Frios','Hortifruti','Padaria','Outros'];
+  cats.forEach(c => {
+    try { db.run(`INSERT OR IGNORE INTO categorias (nome) VALUES (?)`, [c]); } catch(e){}
+  });
+
+  // Seed loja padrão (loja atual)
+  const lojaCount = db.exec("SELECT COUNT(*) FROM lojas")[0]?.values[0][0];
+  if (!lojaCount) {
+    db.run(`INSERT INTO lojas (nome, ativo) VALUES ('Loja Matriz', 1)`);
+  }
+
+  // Seed produtos exemplo se vazio
+  const count = db.exec("SELECT COUNT(*) as n FROM produtos")[0]?.values[0][0];
+  if (!count) {
+    seedProdutos();
+  }
+
+  saveDB();
+}
+
+function seedProdutos() {
+  const prods = [
+    ['7891000100103','Coca-Cola 2L','Bebidas','un',5.5,8.9,20,5],
+    ['7891000315507','Guaraná Antarctica 2L','Bebidas','un',4.8,7.9,15,5],
+    ['7896004002100','Arroz Tio João 5kg','Alimentos','pct',18,24.9,30,10],
+    ['7896005600287','Feijão Carioca 1kg','Alimentos','pct',6.5,9.9,25,10],
+    ['7891040015276','Açúcar Refinado 1kg','Alimentos','pct',3.8,5.9,20,5],
+    ['7891149410116','Óleo de Soja 900ml','Alimentos','un',5.5,7.9,15,5],
+    ['7896016100022','Leite Integral 1L','Frios','un',4.2,6.5,40,10],
+    ['7891000244340','Café Pilão 500g','Alimentos','pct',14,19.9,20,5],
+    ['7891156009802','Sabão em Pó Omo 1kg','Limpeza','pct',12,16.9,10,3],
+    ['7891058009561','Detergente Ypê 500ml','Limpeza','un',2.5,3.9,20,5],
+    ['7896007932641','Macarrão Espaguete 500g','Alimentos','pct',3.2,5.5,30,10],
+    ['7891000398809','Biscoito Recheado Oreo','Alimentos','pct',4.5,6.9,25,5],
+  ];
+  prods.forEach(([cod,nome,cat,un,custo,venda,estoque,minimo]) => {
+    db.run(`INSERT INTO produtos (codigo,nome,categoria,unidade,preco_custo,preco_venda,estoque_atual,estoque_minimo) VALUES (?,?,?,?,?,?,?,?)`,
+      [cod,nome,cat,un,custo,venda,estoque,minimo]);
+    const id = db.exec("SELECT last_insert_rowid() as id")[0].values[0][0];
+    db.run(`INSERT INTO movimentacoes (produto_id,tipo,quantidade,observacao) VALUES (?,?,?,?)`,
+      [id,'entrada',estoque,'Estoque inicial']);
+  });
+  saveDB();
+}
+
+// ============================================================
+//  NAVIGATION
+// ============================================================
+const pageNames = {
+  dashboard:'Dashboard', pdv:'PDV — Caixa', estoque:'Controle de Estoque',
+  produtos:'Produtos', notas:'Notas de Compra', vendas:'Histórico de Vendas',
+  clientes:'Clientes', config:'Configurações', os:'Ordens de Serviço',
+  transferencias:'Transferência entre Lojas', rma:'RMA / Trocas', relatorios:'Relatórios e Análises'
+};
+
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`page-${page}`)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick')?.includes(`'${page}'`)) n.classList.add('active');
+  });
+  document.getElementById('topbar-title').textContent = pageNames[page] || page;
+
+  // Load page data
+  if (page==='dashboard') loadDashboard();
+  if (page==='pdv') { loadPDVProducts(); loadClientesSelect(); }
+  if (page==='estoque') { renderEstoque(); renderMovimentacoes(); }
+  if (page==='produtos') { renderProdutos(); loadCategoriasSelect(); }
+  if (page==='notas') renderNotas();
+  if (page==='vendas') { setDefaultDates(); renderVendas(); }
+  if (page==='clientes') renderClientes();
+  if (page==='config') loadConfigPage();
+  if (page==='os') { renderOS(); updateOSBadge(); }
+  if (page==='transferencias') renderTransferencias();
+  if (page==='rma') { renderRMA(); updateRMABadge(); }
+  if (page==='relatorios') { setDefaultRelatorioDates(); renderRelatorios(); }
+}
+
+// ============================================================
+//  CLOCK & DATE
+// ============================================================
+function updateClock() {
+  const now = new Date();
+  document.getElementById('sidebar-clock').textContent = now.toLocaleTimeString('pt-BR');
+  document.getElementById('topbar-date').textContent = now.toLocaleDateString('pt-BR', {weekday:'long', day:'2-digit', month:'long', year:'numeric'});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ============================================================
+//  HELPERS
+// ============================================================
+function fmtMoney(v) {
+  return 'R$ ' + Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function fmtDate(d) {
+  if (!d) return '';
+  const dt = new Date(d);
+  return isNaN(dt) ? d : dt.toLocaleString('pt-BR');
+}
+function genCodigo() {
+  return Date.now().toString().slice(-8);
+}
+
+function notify(msg, type='success') {
+  const el = document.getElementById('notification');
+  const icons = {success:'✅',error:'❌',warn:'⚠️'};
+  el.className = `show ${type}`;
+  el.innerHTML = `<span>${icons[type]}</span> ${msg}`;
+  clearTimeout(window._notifTimer);
+  window._notifTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  if (id==='modal-entrada'||id==='modal-saida'||id==='modal-transferencia') loadProdutosSelect();
+  if (id==='modal-nota') { initNotaModal(); }
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if(e.target===m) m.classList.remove('open'); });
+});
+
+// ============================================================
+//  DASHBOARD
+// ============================================================
+let chartVendas, chartTop;
+
+function loadDashboard() {
+  // Vendas hoje
+  const today = new Date().toISOString().slice(0,10);
+  const vendaHoje = db.exec(`SELECT SUM(total), COUNT(*) FROM vendas WHERE date(data_hora)=date('now','localtime')`);
+  const totalHoje = vendaHoje[0]?.values[0][0] || 0;
+  const countHoje = vendaHoje[0]?.values[0][1] || 0;
+  document.getElementById('dash-vendas-hoje').textContent = fmtMoney(totalHoje);
+  document.getElementById('dash-vendas-sub').textContent = `${countHoje} transações`;
+
+  // Vendas mês
+  const vendaMes = db.exec(`SELECT SUM(total) FROM vendas WHERE strftime('%Y-%m',data_hora)=strftime('%Y-%m','now','localtime')`);
+  document.getElementById('dash-vendas-mes').textContent = fmtMoney(vendaMes[0]?.values[0][0] || 0);
+
+  // Produtos
+  const prods = db.exec("SELECT COUNT(*) FROM produtos WHERE ativo=1");
+  document.getElementById('dash-produtos').textContent = prods[0]?.values[0][0] || 0;
+
+  // Estoque crítico
+  const crit = db.exec("SELECT COUNT(*) FROM produtos WHERE estoque_atual <= estoque_minimo AND ativo=1");
+  document.getElementById('dash-critico').textContent = crit[0]?.values[0][0] || 0;
+
+  // Table estoque crítico
+  const critProds = db.exec("SELECT codigo, nome, estoque_atual, estoque_minimo FROM produtos WHERE estoque_atual <= estoque_minimo AND ativo=1 LIMIT 8");
+  const tbody1 = document.getElementById('dash-estoque-critico');
+  if (!critProds[0]?.values.length) {
+    tbody1.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--text3);padding:20px">✅ Nenhum produto em estoque crítico</td></tr>`;
+  } else {
+    tbody1.innerHTML = critProds[0].values.map(([cod,nome,atual,min]) =>
+      `<tr><td class="bold">${cod||'—'}</td><td>${nome}</td>
+      <td><span style="color:${atual===0?'var(--danger)':'var(--warn)'};font-weight:700">${atual}</span></td>
+      <td>${min}</td>
+      <td><span class="badge ${atual===0?'badge-red':'badge-warn'}">${atual===0?'Sem Estoque':'Crítico'}</span></td></tr>`
+    ).join('');
+  }
+
+  // Últimas vendas
+  const ultVendas = db.exec(`SELECT v.data_hora, COUNT(vi.id), v.total, v.forma_pagamento FROM vendas v LEFT JOIN venda_itens vi ON vi.venda_id=v.id GROUP BY v.id ORDER BY v.id DESC LIMIT 6`);
+  const tbody2 = document.getElementById('dash-ultimas-vendas');
+  if (!ultVendas[0]?.values.length) {
+    tbody2.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--text3);padding:20px">Nenhuma venda registrada</td></tr>`;
+  } else {
+    const pgtoLabel = {dinheiro:'💵 Dinheiro',cartao_debito:'💳 Débito',cartao_credito:'💳 Crédito',pix:'⚡ Pix'};
+    tbody2.innerHTML = ultVendas[0].values.map(([dt,itens,total,pgto]) =>
+      `<tr><td>${new Date(dt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</td>
+      <td>${itens} itens</td>
+      <td class="bold">${fmtMoney(total)}</td>
+      <td>${pgtoLabel[pgto]||pgto}</td></tr>`
+    ).join('');
+  }
+
+  renderCharts();
+}
+
+function renderCharts() {
+  // Chart vendas 7 dias
+  const labels = [], data = [];
+  for (let i=6;i>=0;i--) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const ds = d.toISOString().slice(0,10);
+    labels.push(d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit'}));
+    const res = db.exec(`SELECT COALESCE(SUM(total),0) FROM vendas WHERE date(data_hora)=date('${ds}')`);
+    data.push(res[0]?.values[0][0] || 0);
+  }
+
+  if (chartVendas) chartVendas.destroy();
+  const ctx1 = document.getElementById('chart-vendas').getContext('2d');
+  chartVendas = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Vendas (R$)',
+        data,
+        backgroundColor: 'rgba(0,229,160,0.3)',
+        borderColor: '#00e5a0',
+        borderWidth: 2,
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: 'rgba(42,48,80,0.5)' }, ticks: { color: '#8a93b0', font:{size:11} } },
+        y: { grid: { color: 'rgba(42,48,80,0.5)' }, ticks: { color: '#8a93b0', font:{size:11}, callback: v => 'R$'+v } }
+      }
+    }
+  });
+
+  // Top produtos
+  const topRes = db.exec(`SELECT vi.nome_produto, SUM(vi.quantidade) as qtd FROM venda_itens vi GROUP BY vi.produto_id ORDER BY qtd DESC LIMIT 6`);
+  if (chartTop) chartTop.destroy();
+  const ctx2 = document.getElementById('chart-top').getContext('2d');
+  const topLabels = topRes[0]?.values.map(r=>r[0])||['Sem dados'];
+  const topData = topRes[0]?.values.map(r=>r[1])||[0];
+  chartTop = new Chart(ctx2, {
+    type: 'doughnut',
+    data: {
+      labels: topLabels,
+      datasets: [{
+        data: topData,
+        backgroundColor: ['#00e5a0','#ff6b35','#7c6af7','#ffb830','#ff4565','#00b8ff'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { color: '#8a93b0', font:{size:11}, boxWidth:12 } } }
+    }
+  });
+}
+
+// ============================================================
+//  PDV
+// ============================================================
+let cart = [];
+
+function loadPDVProducts() {
+  renderPDVGrid('');
+}
+
+function filterPDVProducts() {
+  const q = document.getElementById('pdv-search').value;
+  renderPDVGrid(q);
+}
+
+function renderPDVGrid(q) {
+  const res = db.exec(`SELECT id,codigo,nome,preco_venda,estoque_atual,categoria FROM produtos WHERE ativo=1 AND (nome LIKE '%${q}%' OR codigo LIKE '%${q}%') ORDER BY nome`);
+  const cont = document.getElementById('pdv-products');
+  const emojis = {Bebidas:'🥤',Alimentos:'🍞',Limpeza:'🧴',Higiene:'🧼',Frios:'🧊',Hortifruti:'🥦',Padaria:'🥐',Outros:'📦'};
+  if (!res[0]?.values.length) {
+    cont.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--text3);padding:40px">Nenhum produto encontrado</div>`;
+    return;
+  }
+  cont.innerHTML = res[0].values.map(([id,cod,nome,preco,estoque,cat]) =>
+    `<div class="pdv-product-card ${estoque<=0?'out-of-stock':''}" onclick="addToCart(${id},'${nome.replace(/'/g,"\\'")}',${preco},${estoque})">
+      <div class="emoji">${emojis[cat]||'📦'}</div>
+      <div class="pname">${nome}</div>
+      <div class="pprice">${fmtMoney(preco)}</div>
+      <div class="pstock">Estoque: ${estoque}</div>
+    </div>`
+  ).join('');
+}
+
+function addToCart(id, nome, preco, estoqueDisp) {
+  const existing = cart.find(c => c.id===id);
+  if (existing) {
+    if (existing.qty >= estoqueDisp) { notify('Estoque insuficiente!','warn'); return; }
+    existing.qty++;
+  } else {
+    cart.push({id, nome, preco, qty:1, estoque:estoqueDisp});
+  }
+  renderCart();
+}
+
+function renderCart() {
+  const cont = document.getElementById('cart-items');
+  if (!cart.length) {
+    cont.innerHTML = `<div style="text-align:center;padding:40px 20px;color:var(--text3)"><div style="font-size:40px;margin-bottom:12px">🛒</div><div>Nenhum item adicionado</div></div>`;
+  } else {
+    cont.innerHTML = cart.map((item,idx) =>
+      `<div class="cart-item">
+        <div class="cart-item-name">${item.nome}</div>
+        <div class="cart-item-controls">
+          <button class="qty-btn" onclick="changeQty(${idx},-1)">−</button>
+          <span class="qty-num">${item.qty}</span>
+          <button class="qty-btn" onclick="changeQty(${idx},1)">+</button>
+        </div>
+        <div class="cart-item-price">${fmtMoney(item.preco*item.qty)}</div>
+        <span class="cart-item-remove" onclick="removeFromCart(${idx})">✕</span>
+      </div>`
+    ).join('');
+  }
+  document.getElementById('cart-count').textContent = `${cart.reduce((a,c)=>a+c.qty,0)} itens`;
+  updateCartTotals();
+}
+
+function changeQty(idx, delta) {
+  cart[idx].qty += delta;
+  if (cart[idx].qty <= 0) cart.splice(idx,1);
+  else if (cart[idx].qty > cart[idx].estoque) { cart[idx].qty = cart[idx].estoque; notify('Limite de estoque atingido','warn'); }
+  renderCart();
+}
+function removeFromCart(idx) { cart.splice(idx,1); renderCart(); }
+function clearCart() { cart = []; renderCart(); document.getElementById('pdv-desconto').value=0; }
+
+function updateCartTotals() {
+  const sub = cart.reduce((a,c) => a+c.preco*c.qty, 0);
+  const desc = parseFloat(document.getElementById('pdv-desconto').value) || 0;
+  const total = Math.max(0, sub - desc);
+  document.getElementById('cart-subtotal').textContent = fmtMoney(sub);
+  document.getElementById('cart-total').textContent = fmtMoney(total);
+}
+
+function finalizarVenda(forma) {
+  if (!cart.length) { notify('Carrinho vazio!','warn'); return; }
+  const sub = cart.reduce((a,c) => a+c.preco*c.qty, 0);
+  const desc = parseFloat(document.getElementById('pdv-desconto').value) || 0;
+  const total = Math.max(0, sub - desc);
+  const clienteId = document.getElementById('pdv-cliente').value || null;
+
+  // Insert venda
+  db.run(`INSERT INTO vendas (cliente_id,subtotal,desconto,total,forma_pagamento) VALUES (?,?,?,?,?)`,
+    [clienteId, sub, desc, total, forma]);
+  const vendaId = db.exec("SELECT last_insert_rowid()")[0].values[0][0];
+
+  // Insert itens + atualizar estoque
+  cart.forEach(item => {
+    db.run(`INSERT INTO venda_itens (venda_id,produto_id,nome_produto,quantidade,preco_unitario,total) VALUES (?,?,?,?,?,?)`,
+      [vendaId, item.id, item.nome, item.qty, item.preco, item.preco*item.qty]);
+    db.run(`UPDATE produtos SET estoque_atual=estoque_atual-? WHERE id=?`, [item.qty, item.id]);
+    db.run(`INSERT INTO movimentacoes (produto_id,tipo,quantidade,referencia,observacao) VALUES (?,?,?,?,?)`,
+      [item.id, 'venda', item.qty, `Venda #${vendaId}`, `PDV - ${forma}`]);
+  });
+
+  saveDB();
+  showRecibo(vendaId, sub, desc, total, forma);
+  notify(`Venda finalizada! Total: ${fmtMoney(total)}`);
+  clearCart();
+  loadPDVProducts();
+}
+
+function showRecibo(vendaId, sub, desc, total, forma) {
+  document.querySelector('#modal-recibo .modal-title').textContent = '🧾 Comprovante de Venda';
+  const conf = getConfig();
+  const itens = db.exec(`SELECT nome_produto, quantidade, preco_unitario, total FROM venda_itens WHERE venda_id=${vendaId}`);
+  const pgtoLabel = {dinheiro:'Dinheiro',cartao_debito:'Cartão Débito',cartao_credito:'Cartão Crédito',pix:'Pix'};
+  const itensList = itens[0]?.values.map(([nome,qtd,pu,t]) =>
+    `<div class="recibo-row"><span>${qtd}x ${nome}</span><span>${fmtMoney(t)}</span></div>`
+  ).join('');
+
+  document.getElementById('recibo-content').innerHTML = `
+    <div class="recibo-wrap">
+      <div class="recibo-logo">${conf.nome||'MercaFácil'}</div>
+      <div style="text-align:center;font-size:11px;color:#666">${conf.endereco||''}</div>
+      <div style="text-align:center;font-size:11px;color:#666">CNPJ: ${conf.cnpj||'00.000.000/0001-00'}</div>
+      <div class="recibo-line"></div>
+      <div style="text-align:center;font-size:11px">Venda #${vendaId} — ${new Date().toLocaleString('pt-BR')}</div>
+      <div class="recibo-line"></div>
+      ${itensList}
+      <div class="recibo-line"></div>
+      <div class="recibo-row"><span>Subtotal</span><span>${fmtMoney(sub)}</span></div>
+      ${desc>0?`<div class="recibo-row"><span>Desconto</span><span>-${fmtMoney(desc)}</span></div>`:''}
+      <div class="recibo-row recibo-total"><span>TOTAL</span><span>${fmtMoney(total)}</span></div>
+      <div class="recibo-line"></div>
+      <div style="text-align:center;font-size:11px">Pagamento: ${pgtoLabel[forma]||forma}</div>
+      <div class="recibo-line"></div>
+      <div style="text-align:center;font-size:10px;color:#888">Obrigado pela preferência!</div>
+    </div>`;
+  openModal('modal-recibo');
+}
+
+// ============================================================
+//  ESTOQUE
+// ============================================================
+function renderEstoque() {
+  const q = document.getElementById('estoque-search').value;
+  const filter = document.getElementById('estoque-filter').value;
+  let where = `WHERE ativo=1 AND (nome LIKE '%${q}%' OR codigo LIKE '%${q}%')`;
+  if (filter==='critico') where += ' AND estoque_atual <= estoque_minimo';
+  if (filter==='ok') where += ' AND estoque_atual > estoque_minimo';
+
+  const res = db.exec(`SELECT id,codigo,nome,categoria,estoque_atual,estoque_minimo,preco_custo,preco_venda,localizacao FROM produtos ${where} ORDER BY nome`);
+  const tbody = document.getElementById('estoque-table');
+  if (!res[0]?.values.length) {
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--text3);padding:30px">Nenhum produto encontrado</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = res[0].values.map(([id,cod,nome,cat,atual,min,custo,venda,loc]) => {
+    const margem = custo>0 ? (((venda-custo)/custo)*100).toFixed(1) : 0;
+    const status = atual<=0 ? '<span class="badge badge-red">Sem Estoque</span>' : atual<=min ? '<span class="badge badge-warn">Crítico</span>' : '<span class="badge badge-green">OK</span>';
+    return `<tr>
+      <td class="bold">${cod||'—'}</td>
+      <td class="bold">${nome}</td>
+      <td><span class="badge badge-gray">${cat}</span></td>
+      <td style="color:${atual<=0?'var(--danger)':atual<=min?'var(--warn)':'var(--accent)'};font-weight:700">${atual}</td>
+      <td>${min}</td>
+      <td>${fmtMoney(custo)}</td>
+      <td>${fmtMoney(venda)}</td>
+      <td style="color:${margem>=30?'var(--accent)':'var(--warn)'}">${margem}%</td>
+      <td>${status}</td>
+      <td><button class="btn btn-secondary btn-sm" onclick="editarProduto(${id})">✏️</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderMovimentacoes() {
+  const res = db.exec(`SELECT m.data_hora, p.nome, m.tipo, m.quantidade, m.referencia, m.observacao FROM movimentacoes m LEFT JOIN produtos p ON p.id=m.produto_id ORDER BY m.id DESC LIMIT 50`);
+  const tbody = document.getElementById('movimentacao-table');
+  const tipoCores = {entrada:'badge-green',saida:'badge-warn',venda:'badge-purple',transferencia:'badge-gray'};
+  const tipoNome = {entrada:'📥 Entrada',saida:'📤 Saída',venda:'💰 Venda',transferencia:'🔄 Transfer.'};
+  if (!res[0]?.values.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:20px">Nenhuma movimentação</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = res[0].values.map(([dt,nome,tipo,qtd,ref,obs]) =>
+    `<tr><td>${fmtDate(dt)}</td><td class="bold">${nome||'—'}</td>
+    <td><span class="badge ${tipoCores[tipo]||'badge-gray'}">${tipoNome[tipo]||tipo}</span></td>
+    <td style="font-weight:700">${qtd}</td><td>${ref||'—'}</td><td>${obs||'—'}</td></tr>`
+  ).join('');
+}
+
+function loadProdutosSelect() {
+  const res = db.exec("SELECT id,nome,estoque_atual FROM produtos WHERE ativo=1 ORDER BY nome");
+  const selIds = ['ent-produto','sai-produto','trf-produto'];
+  selIds.forEach(sid => {
+    const sel = document.getElementById(sid);
+    if(!sel) return;
+    sel.innerHTML = '<option value="">Selecione...</option>' +
+      (res[0]?.values.map(([id,nome,est]) => `<option value="${id}">${nome} (Estoque: ${est})</option>`).join('')||'');
+  });
+}
+
+function registrarEntrada() {
+  const prodId = document.getElementById('ent-produto').value;
+  const qtd = parseInt(document.getElementById('ent-qtd').value);
+  const custo = parseFloat(document.getElementById('ent-custo').value)||0;
+  const ref = document.getElementById('ent-ref').value;
+  const forn = document.getElementById('ent-forn').value;
+  const obs = document.getElementById('ent-obs').value;
+  if (!prodId || !qtd) { notify('Preencha produto e quantidade','warn'); return; }
+
+  db.run(`UPDATE produtos SET estoque_atual=estoque_atual+? WHERE id=?`, [qtd, prodId]);
+  if (custo > 0) db.run(`UPDATE produtos SET preco_custo=? WHERE id=?`, [custo, prodId]);
+  db.run(`INSERT INTO movimentacoes (produto_id,tipo,quantidade,custo_unitario,referencia,fornecedor,observacao) VALUES (?,?,?,?,?,?,?)`,
+    [prodId,'entrada',qtd,custo,ref,forn,obs]);
+  saveDB();
+  notify('Entrada registrada com sucesso!');
+  closeModal('modal-entrada');
+  renderEstoque(); renderMovimentacoes();
+  ['ent-produto','ent-qtd','ent-custo','ent-ref','ent-forn','ent-obs'].forEach(id => document.getElementById(id).value='');
+}
+
+function registrarSaida() {
+  const prodId = document.getElementById('sai-produto').value;
+  const qtd = parseInt(document.getElementById('sai-qtd').value);
+  const motivo = document.getElementById('sai-motivo').value;
+  const obs = document.getElementById('sai-obs').value;
+  if (!prodId || !qtd) { notify('Preencha produto e quantidade','warn'); return; }
+
+  const est = db.exec(`SELECT estoque_atual FROM produtos WHERE id=${prodId}`)[0].values[0][0];
+  if (qtd > est) { notify('Quantidade maior que estoque disponível!','error'); return; }
+
+  db.run(`UPDATE produtos SET estoque_atual=estoque_atual-? WHERE id=?`, [qtd, prodId]);
+  db.run(`INSERT INTO movimentacoes (produto_id,tipo,quantidade,observacao) VALUES (?,?,?,?)`,
+    [prodId,'saida',qtd,`${motivo}: ${obs}`]);
+  saveDB();
+  notify('Saída registrada!');
+  closeModal('modal-saida');
+  renderEstoque(); renderMovimentacoes();
+}
+
+function registrarTransferencia() {
+  const prodId = document.getElementById('trf-produto').value;
+  const qtd = parseInt(document.getElementById('trf-qtd').value);
+  const origem = document.getElementById('trf-origem').value;
+  const destino = document.getElementById('trf-destino').value;
+  const obs = document.getElementById('trf-obs').value;
+  if (!prodId || !qtd) { notify('Preencha produto e quantidade','warn'); return; }
+
+  db.run(`INSERT INTO movimentacoes (produto_id,tipo,quantidade,observacao) VALUES (?,?,?,?)`,
+    [prodId,'transferencia',qtd,`De: ${origem} → Para: ${destino}. ${obs}`]);
+  if (destino) db.run(`UPDATE produtos SET localizacao=? WHERE id=?`, [destino, prodId]);
+  saveDB();
+  notify('Transferência registrada!');
+  closeModal('modal-transferencia');
+  renderEstoque(); renderMovimentacoes();
+}
+
+// ============================================================
+//  PRODUTOS
+// ============================================================
+function renderProdutos() {
+  const q = document.getElementById('produtos-search').value;
+  const res = db.exec(`SELECT id,codigo,nome,categoria,unidade,preco_custo,preco_venda,estoque_atual,ativo FROM produtos WHERE (nome LIKE '%${q}%' OR codigo LIKE '%${q}%') ORDER BY nome`);
+  const tbody = document.getElementById('produtos-table');
+  if (!res[0]?.values.length) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--text3);padding:30px">Nenhum produto</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = res[0].values.map(([id,cod,nome,cat,un,custo,venda,est,ativo]) =>
+    `<tr>
+      <td class="bold">${cod||'—'}</td>
+      <td class="bold">${nome}</td>
+      <td><span class="badge badge-gray">${cat}</span></td>
+      <td>${un}</td>
+      <td>${fmtMoney(custo)}</td>
+      <td style="color:var(--accent);font-weight:600">${fmtMoney(venda)}</td>
+      <td style="font-weight:700">${est}</td>
+      <td><span class="badge ${ativo?'badge-green':'badge-red'}">${ativo?'Ativo':'Inativo'}</span></td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-secondary btn-sm" onclick="editarProduto(${id})">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="toggleProduto(${id},${ativo})">${ativo?'🚫':'✅'}</button>
+      </td>
+    </tr>`
+  ).join('');
+}
+
+function loadCategoriasSelect() {
+  const res = db.exec("SELECT nome FROM categorias ORDER BY nome");
+  const sel = document.getElementById('prod-categoria');
+  sel.innerHTML = res[0]?.values.map(([n]) => `<option value="${n}">${n}</option>`).join('')||'<option>Outros</option>';
+}
+
+function openModalCategoria() {
+  openModal('modal-produto');
+}
+
+function salvarProduto() {
+  const editId = document.getElementById('prod-edit-id').value;
+  const codigo = document.getElementById('prod-codigo').value || genCodigo();
+  const nome = document.getElementById('prod-nome').value.trim();
+  const cat = document.getElementById('prod-categoria').value;
+  const un = document.getElementById('prod-unidade').value;
+  const custo = parseFloat(document.getElementById('prod-custo').value)||0;
+  const preco = parseFloat(document.getElementById('prod-preco').value)||0;
+  const minimo = parseInt(document.getElementById('prod-minimo').value)||5;
+  const estoque = parseInt(document.getElementById('prod-estoque').value)||0;
+  const loc = document.getElementById('prod-localizacao').value;
+
+  if (!nome) { notify('Nome do produto é obrigatório','warn'); return; }
+
+  if (editId) {
+    db.run(`UPDATE produtos SET codigo=?,nome=?,categoria=?,unidade=?,preco_custo=?,preco_venda=?,estoque_minimo=?,localizacao=? WHERE id=?`,
+      [codigo,nome,cat,un,custo,preco,minimo,loc,editId]);
+    notify('Produto atualizado!');
+  } else {
+    db.run(`INSERT INTO produtos (codigo,nome,categoria,unidade,preco_custo,preco_venda,estoque_atual,estoque_minimo,localizacao) VALUES (?,?,?,?,?,?,?,?,?)`,
+      [codigo,nome,cat,un,custo,preco,estoque,minimo,loc]);
+    const newId = db.exec("SELECT last_insert_rowid()")[0].values[0][0];
+    if (estoque>0) db.run(`INSERT INTO movimentacoes (produto_id,tipo,quantidade,observacao) VALUES (?,?,?,?)`,
+      [newId,'entrada',estoque,'Estoque inicial']);
+    notify('Produto cadastrado!');
+  }
+
+  saveDB();
+  closeModal('modal-produto');
+  renderProdutos();
+  document.getElementById('prod-edit-id').value='';
+  ['prod-codigo','prod-nome','prod-custo','prod-preco','prod-localizacao'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('prod-minimo').value=5;
+  document.getElementById('prod-estoque').value=0;
+}
+
+function editarProduto(id) {
+  const res = db.exec(`SELECT id,codigo,nome,categoria,unidade,preco_custo,preco_venda,estoque_minimo,estoque_atual,localizacao FROM produtos WHERE id=${id}`);
+  if (!res[0]?.values.length) return;
+  const [pid,cod,nome,cat,un,custo,venda,min,est,loc] = res[0].values[0];
+  loadCategoriasSelect();
+  document.getElementById('prod-edit-id').value = pid;
+  document.getElementById('prod-codigo').value = cod||'';
+  document.getElementById('prod-nome').value = nome;
+  document.getElementById('prod-categoria').value = cat;
+  document.getElementById('prod-unidade').value = un;
+  document.getElementById('prod-custo').value = custo;
+  document.getElementById('prod-preco').value = venda;
+  document.getElementById('prod-minimo').value = min;
+  document.getElementById('prod-estoque').value = est;
+  document.getElementById('prod-localizacao').value = loc||'';
+  document.getElementById('modal-produto-title').textContent = '✏️ Editar Produto';
+  openModal('modal-produto');
+}
+
+function toggleProduto(id, ativo) {
+  db.run(`UPDATE produtos SET ativo=? WHERE id=?`, [ativo?0:1, id]);
+  saveDB(); renderProdutos();
+}
+
+// ============================================================
+//  NOTAS DE COMPRA — Entrada de Compra com múltiplos produtos
+// ============================================================
+let notaItens = []; // [{produto_id, nome, qtd, custo}]
+let notaBuscaTimer = null;
+let notaBuscaSelecionado = -1;
+
+function initNotaModal() {
+  notaItens = [];
+  const hoje = new Date().toISOString().slice(0,10);
+  document.getElementById('nota-data').value = hoje;
+  document.getElementById('nota-num').value = `NF-${Date.now().toString().slice(-4)}`;
+  document.getElementById('nota-forn').value = '';
+  document.getElementById('nota-obs').value = '';
+  document.getElementById('nota-prod-busca').value = '';
+  document.getElementById('nota-add-qtd').value = '1';
+  document.getElementById('nota-add-custo').value = '';
+  document.getElementById('nota-add-prod-id').value = '';
+  document.getElementById('nota-add-prod-nome').value = '';
+  document.getElementById('nota-prod-dropdown').style.display = 'none';
+
+  // Preencher datalist de fornecedores
+  const forns = db.exec("SELECT DISTINCT fornecedor FROM notas ORDER BY fornecedor");
+  const dl = document.getElementById('forn-list');
+  dl.innerHTML = forns[0]?.values.map(([f]) => `<option value="${f}">`).join('')||'';
+
+  renderNotaTabela();
+}
+
+function notaBuscaProduto() {
+  clearTimeout(notaBuscaTimer);
+  notaBuscaTimer = setTimeout(() => {
+    const q = document.getElementById('nota-prod-busca').value.trim();
+    const dropdown = document.getElementById('nota-prod-dropdown');
+    if (q.length < 1) { dropdown.style.display='none'; return; }
+
+    const res = db.exec(`SELECT id,codigo,nome,preco_custo,estoque_atual FROM produtos WHERE ativo=1 AND (nome LIKE '%${q.replace(/'/g,"''")}%' OR codigo LIKE '%${q.replace(/'/g,"''")}%') ORDER BY nome LIMIT 10`);
+    if (!res[0]?.values.length) {
+      dropdown.innerHTML = `<div style="padding:12px 16px;color:var(--text3);font-size:13px">Nenhum produto encontrado</div>`;
+      dropdown.style.display='block';
+      return;
+    }
+    notaBuscaSelecionado = -1;
+    dropdown.innerHTML = res[0].values.map(([id,cod,nome,custo,est], idx) =>
+      `<div class="nota-dropdown-item" data-id="${id}" data-nome="${nome.replace(/"/g,'&quot;')}" data-custo="${custo}"
+        onmousedown="selecionarProdutoNota(${id},'${nome.replace(/'/g,"\\'")}',${custo})"
+        style="padding:10px 16px;cursor:pointer;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;transition:background 0.1s">
+        <div>
+          <span style="font-weight:600;color:var(--text);font-size:13px">${nome}</span>
+          <span style="font-size:11px;color:var(--text3);margin-left:8px">${cod||''}</span>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:12px;color:var(--accent);font-weight:700">${fmtMoney(custo)}</div>
+          <div style="font-size:10px;color:var(--text3)">Estoque: ${est}</div>
+        </div>
+      </div>`
+    ).join('');
+    dropdown.style.display='block';
+
+    // Hover style
+    dropdown.querySelectorAll('.nota-dropdown-item').forEach(el => {
+      el.addEventListener('mouseenter', () => el.style.background='var(--surface2)');
+      el.addEventListener('mouseleave', () => el.style.background='');
+    });
+  }, 150);
+}
+
+function notaBuscaKeydown(e) {
+  const dropdown = document.getElementById('nota-prod-dropdown');
+  const items = dropdown.querySelectorAll('.nota-dropdown-item');
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    notaBuscaSelecionado = Math.min(notaBuscaSelecionado+1, items.length-1);
+    items.forEach((el,i) => el.style.background = i===notaBuscaSelecionado ? 'var(--surface2)' : '');
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    notaBuscaSelecionado = Math.max(notaBuscaSelecionado-1, 0);
+    items.forEach((el,i) => el.style.background = i===notaBuscaSelecionado ? 'var(--surface2)' : '');
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (notaBuscaSelecionado >= 0 && items[notaBuscaSelecionado]) {
+      items[notaBuscaSelecionado].dispatchEvent(new Event('mousedown'));
+    } else {
+      addNotaItemFromSearch();
+    }
+  } else if (e.key === 'Escape') {
+    dropdown.style.display='none';
+  }
+}
+
+function selecionarProdutoNota(id, nome, custo) {
+  document.getElementById('nota-add-prod-id').value = id;
+  document.getElementById('nota-add-prod-nome').value = nome;
+  document.getElementById('nota-prod-busca').value = nome;
+  document.getElementById('nota-add-custo').value = custo > 0 ? custo : '';
+  document.getElementById('nota-prod-dropdown').style.display='none';
+  document.getElementById('nota-add-qtd').focus();
+}
+
+function addNotaItemFromSearch() {
+  const prodId = parseInt(document.getElementById('nota-add-prod-id').value);
+  const prodNome = document.getElementById('nota-add-prod-nome').value;
+  const qtd = parseFloat(document.getElementById('nota-add-qtd').value) || 1;
+  const custo = parseFloat(document.getElementById('nota-add-custo').value);
+
+  if (!prodId || !prodNome) { notify('Selecione um produto da lista', 'warn'); document.getElementById('nota-prod-busca').focus(); return; }
+  if (!custo || custo <= 0) { notify('Informe o custo unitário', 'warn'); document.getElementById('nota-add-custo').focus(); return; }
+
+  // Se produto já existe, atualiza quantidade
+  const existente = notaItens.findIndex(it => it.produto_id === prodId);
+  if (existente >= 0) {
+    notaItens[existente].qtd += qtd;
+    notaItens[existente].custo = custo; // atualiza custo
+    notify(`Quantidade de "${prodNome}" atualizada`);
+  } else {
+    notaItens.push({ produto_id: prodId, nome: prodNome, qtd, custo });
+  }
+
+  // Limpar campos de busca
+  document.getElementById('nota-prod-busca').value = '';
+  document.getElementById('nota-add-prod-id').value = '';
+  document.getElementById('nota-add-prod-nome').value = '';
+  document.getElementById('nota-add-qtd').value = '1';
+  document.getElementById('nota-add-custo').value = '';
+  document.getElementById('nota-prod-dropdown').style.display = 'none';
+  document.getElementById('nota-prod-busca').focus();
+
+  renderNotaTabela();
+}
+
+function removeNotaItem(i) {
+  notaItens.splice(i, 1);
+  renderNotaTabela();
+}
+
+function updateNotaItemInline(i, field, val) {
+  const v = parseFloat(val) || 0;
+  if (field === 'qtd' && v <= 0) return;
+  notaItens[i][field] = v;
+  // Atualiza subtotal da linha sem re-render completo
+  const subtotalEl = document.getElementById(`nota-sub-${i}`);
+  if (subtotalEl) subtotalEl.textContent = fmtMoney(notaItens[i].qtd * notaItens[i].custo);
+  calcNotaTotais();
+}
+
+function renderNotaTabela() {
+  const tbody = document.getElementById('nota-itens-tbody');
+  if (!notaItens.length) {
+    tbody.innerHTML = `<tr id="nota-empty-row"><td colspan="6" style="text-align:center;padding:32px;color:var(--text3)">
+      <div style="font-size:32px;margin-bottom:8px">📦</div>
+      Nenhum produto adicionado. Busque acima para incluir itens.
+    </td></tr>`;
+  } else {
+    tbody.innerHTML = notaItens.map((it, i) => `
+      <tr style="border-bottom:1px solid rgba(42,48,80,0.5);transition:background 0.1s" onmouseenter="this.style.background='rgba(255,255,255,0.02)'" onmouseleave="this.style.background=''">
+        <td style="padding:10px 14px;color:var(--text3);font-size:12px;font-weight:600">${i+1}</td>
+        <td style="padding:10px 14px">
+          <div style="font-weight:600;color:var(--text);font-size:13px">${it.nome}</div>
+          <div style="font-size:11px;color:var(--text3)">ID: ${it.produto_id}</div>
+        </td>
+        <td style="padding:10px 14px;text-align:center">
+          <input type="number" min="0.01" step="0.01" value="${it.qtd}"
+            onchange="updateNotaItemInline(${i},'qtd',this.value)"
+            style="width:80px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:6px 8px;font-family:'DM Sans';font-size:13px;font-weight:700;text-align:center">
+        </td>
+        <td style="padding:10px 14px;text-align:right">
+          <input type="number" min="0" step="0.01" value="${it.custo}"
+            onchange="updateNotaItemInline(${i},'custo',this.value)"
+            style="width:110px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:6px 8px;font-family:'DM Sans';font-size:13px;text-align:right">
+        </td>
+        <td style="padding:10px 14px;text-align:right">
+          <span id="nota-sub-${i}" style="font-family:'Syne';font-size:14px;font-weight:700;color:var(--accent)">${fmtMoney(it.qtd*it.custo)}</span>
+        </td>
+        <td style="padding:10px 14px;text-align:center">
+          <button onclick="removeNotaItem(${i})" title="Remover"
+            style="background:rgba(255,69,101,0.12);border:1px solid rgba(255,69,101,0.25);border-radius:6px;color:var(--danger);cursor:pointer;width:30px;height:30px;font-size:14px;display:inline-flex;align-items:center;justify-content:center;transition:background 0.1s"
+            onmouseenter="this.style.background='rgba(255,69,101,0.25)'" onmouseleave="this.style.background='rgba(255,69,101,0.12)'">✕</button>
+        </td>
+      </tr>`
+    ).join('');
+  }
+  calcNotaTotais();
+}
+
+function calcNotaTotais() {
+  const totalValor = notaItens.reduce((a, it) => a + it.qtd * it.custo, 0);
+  const totalQtd   = notaItens.reduce((a, it) => a + it.qtd, 0);
+  document.getElementById('nota-total-calc').textContent = fmtMoney(totalValor);
+  document.getElementById('nota-sum-itens').textContent  = `${notaItens.length} produto${notaItens.length!==1?'s':''}`;
+  document.getElementById('nota-sum-qtd').textContent    = `${totalQtd} unid.`;
+  document.getElementById('nota-item-count').textContent = `${notaItens.length} produto${notaItens.length!==1?'s':''}`;
+}
+
+function salvarNota() {
+  const num  = document.getElementById('nota-num').value.trim();
+  const forn = document.getElementById('nota-forn').value.trim();
+  const data = document.getElementById('nota-data').value;
+  const pgto = document.getElementById('nota-pgto').value;
+  const obs  = document.getElementById('nota-obs').value;
+
+  if (!forn) { notify('Informe o fornecedor', 'warn'); document.getElementById('nota-forn').focus(); return; }
+  if (!notaItens.length) { notify('Adicione ao menos um produto à nota', 'warn'); return; }
+
+  const itensValidos = notaItens.filter(it => it.produto_id && it.qtd > 0 && it.custo > 0);
+  if (!itensValidos.length) { notify('Preencha quantidade e custo de todos os itens', 'warn'); return; }
+
+  const total = itensValidos.reduce((a, it) => a + it.qtd * it.custo, 0);
+
+  db.run(`INSERT INTO notas (numero,fornecedor,data,total,observacao,status) VALUES (?,?,?,?,?,?)`,
+    [num||`NF-${Date.now().toString().slice(-4)}`, forn, data, total, `${pgto}${obs?' | '+obs:''}`, 'recebida']);
+  const notaId = db.exec("SELECT last_insert_rowid()")[0].values[0][0];
+
+  itensValidos.forEach(it => {
+    db.run(`INSERT INTO nota_itens (nota_id,produto_id,nome_produto,quantidade,custo_unitario,total) VALUES (?,?,?,?,?,?)`,
+      [notaId, it.produto_id, it.nome, it.qtd, it.custo, it.qtd*it.custo]);
+    db.run(`UPDATE produtos SET estoque_atual=estoque_atual+?, preco_custo=? WHERE id=?`,
+      [it.qtd, it.custo, it.produto_id]);
+    db.run(`INSERT INTO movimentacoes (produto_id,tipo,quantidade,custo_unitario,referencia,fornecedor,observacao) VALUES (?,?,?,?,?,?,?)`,
+      [it.produto_id, 'entrada', it.qtd, it.custo, num||`NF-${notaId}`, forn, 'Entrada via Nota de Compra']);
+  });
+
+  saveDB();
+  notify(`Nota salva! ${itensValidos.length} produtos, total ${fmtMoney(total)}`);
+  closeModal('modal-nota');
+  renderNotas();
+}
+
+function renderNotas() {
+  const q = document.getElementById('notas-search').value;
+  const res = db.exec(`
+    SELECT n.id, n.numero, n.fornecedor, n.data, n.total, n.status,
+           COUNT(DISTINCT ni.produto_id) as produtos,
+           COALESCE(SUM(ni.quantidade),0) as qtd_total
+    FROM notas n
+    LEFT JOIN nota_itens ni ON ni.nota_id=n.id
+    WHERE n.fornecedor LIKE '%${q.replace(/'/g,"''")}%' OR n.numero LIKE '%${q.replace(/'/g,"''")}%'
+    GROUP BY n.id ORDER BY n.id DESC`);
+  const tbody = document.getElementById('notas-table');
+  if (!res[0]?.values.length) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:30px">
+      <div style="font-size:32px;margin-bottom:8px">📭</div>Nenhuma entrada de compra cadastrada
+    </td></tr>`;
+  } else {
+    tbody.innerHTML = res[0].values.map(([id,num,forn,data,total,status,produtos,qtdTotal]) =>
+      `<tr>
+        <td class="bold" style="color:var(--accent3)">${num||`#${id}`}</td>
+        <td class="bold">${forn}</td>
+        <td>${data?new Date(data+'T12:00').toLocaleDateString('pt-BR'):fmtDate(data)}</td>
+        <td><span style="font-weight:700;color:var(--text)">${produtos}</span> <span style="color:var(--text3);font-size:12px">produto${produtos!==1?'s':''}</span></td>
+        <td><span style="font-weight:700;color:var(--text)">${qtdTotal}</span> <span style="color:var(--text3);font-size:12px">unid.</span></td>
+        <td class="bold" style="color:var(--accent)">${fmtMoney(total)}</td>
+        <td><span class="badge badge-green">${status||'recebida'}</span></td>
+        <td><button class="btn btn-secondary btn-sm" onclick="verNota(${id})">👁️ Ver</button></td>
+      </tr>`
+    ).join('');
+  }
+
+  // Stats
+  const mes = db.exec(`SELECT COALESCE(SUM(n.total),0), COUNT(DISTINCT n.id), COALESCE(SUM(ni.quantidade),0)
+    FROM notas n LEFT JOIN nota_itens ni ON ni.nota_id=n.id
+    WHERE strftime('%Y-%m',n.data)=strftime('%Y-%m','now')`);
+  document.getElementById('nota-total-mes').textContent  = fmtMoney(mes[0]?.values[0][0]||0);
+  document.getElementById('nota-count-mes').textContent  = mes[0]?.values[0][1]||0;
+  document.getElementById('nota-total-prod').textContent = mes[0]?.values[0][2]||0;
+  const ult = db.exec("SELECT fornecedor FROM notas ORDER BY id DESC LIMIT 1");
+  document.getElementById('nota-ultimo-forn').textContent = ult[0]?.values[0][0]||'—';
+}
+
+function verNota(id) {
+  const nota = db.exec(`SELECT numero,fornecedor,data,total,observacao FROM notas WHERE id=${id}`)[0]?.values[0];
+  const itens = db.exec(`SELECT nome_produto,quantidade,custo_unitario,total FROM nota_itens WHERE nota_id=${id}`)[0]?.values||[];
+  if (!nota) return;
+
+  const totalQtd = itens.reduce((a,[,q])=>a+q,0);
+  const itensTr = itens.map(([nome,qtd,custo,tot],i) =>
+    `<tr style="border-bottom:1px solid rgba(42,48,80,0.4)">
+      <td style="padding:9px 12px;color:var(--text3);font-size:12px">${i+1}</td>
+      <td style="padding:9px 12px;color:var(--text);font-weight:500;font-size:13px">${nome}</td>
+      <td style="padding:9px 12px;text-align:center;color:var(--text);font-weight:700;font-size:13px">${qtd}</td>
+      <td style="padding:9px 12px;text-align:right;color:var(--text2);font-size:13px">${fmtMoney(custo)}</td>
+      <td style="padding:9px 12px;text-align:right;color:var(--accent);font-weight:700;font-family:'Syne';font-size:13px">${fmtMoney(tot)}</td>
+    </tr>`
+  ).join('');
+
+  // Usar modal de recibo reaproveitado
+  document.getElementById('recibo-content').innerHTML = `
+    <div style="margin-bottom:16px">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">
+        <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:12px">
+          <div style="font-size:11px;color:var(--text3);margin-bottom:4px">Nº NOTA</div>
+          <div style="font-family:'Syne';font-weight:700;color:var(--accent3)">${nota[0]||'#'+id}</div>
+        </div>
+        <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:12px">
+          <div style="font-size:11px;color:var(--text3);margin-bottom:4px">FORNECEDOR</div>
+          <div style="font-weight:600;color:var(--text);font-size:13px">${nota[1]}</div>
+        </div>
+        <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:12px">
+          <div style="font-size:11px;color:var(--text3);margin-bottom:4px">DATA</div>
+          <div style="font-weight:600;color:var(--text);font-size:13px">${nota[2]?new Date(nota[2]+'T12:00').toLocaleDateString('pt-BR'):'—'}</div>
+        </div>
+      </div>
+      <div style="border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden">
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead>
+            <tr style="background:var(--surface2);border-bottom:1px solid var(--border)">
+              <th style="padding:8px 12px;text-align:left;font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase">#</th>
+              <th style="padding:8px 12px;text-align:left;font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase">Produto</th>
+              <th style="padding:8px 12px;text-align:center;font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase">Qtd</th>
+              <th style="padding:8px 12px;text-align:right;font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase">Custo</th>
+              <th style="padding:8px 12px;text-align:right;font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>${itensTr}</tbody>
+        </table>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;background:var(--surface2);border-radius:var(--radius-sm);padding:14px 16px;margin-top:12px">
+        <div style="font-size:13px;color:var(--text2)">${itens.length} produto${itens.length!==1?'s':''} · ${totalQtd} unidades</div>
+        <div>
+          <span style="font-size:13px;color:var(--text2);margin-right:8px">TOTAL</span>
+          <span style="font-family:'Syne';font-size:20px;font-weight:800;color:var(--accent)">${fmtMoney(nota[3])}</span>
+        </div>
+      </div>
+      ${nota[4]?`<div style="margin-top:10px;font-size:12px;color:var(--text3)">Obs: ${nota[4]}</div>`:''}
+    </div>`;
+
+  document.querySelector('#modal-recibo .modal-title').textContent = '📄 Detalhes da Nota de Compra';
+  openModal('modal-recibo');
+}
+
+// ============================================================
+//  VENDAS
+// ============================================================
+function setDefaultDates() {
+  const now = new Date();
+  const ini = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0,10);
+  const fim = now.toISOString().slice(0,10);
+  document.getElementById('vendas-data-ini').value = ini;
+  document.getElementById('vendas-data-fim').value = fim;
+}
+
+function renderVendas() {
+  const ini = document.getElementById('vendas-data-ini').value;
+  const fim = document.getElementById('vendas-data-fim').value;
+  const pgto = document.getElementById('vendas-pgto').value;
+  let where = `WHERE date(v.data_hora) BETWEEN '${ini}' AND '${fim}'`;
+  if (pgto) where += ` AND v.forma_pagamento='${pgto}'`;
+
+  const res = db.exec(`SELECT v.id, v.data_hora, COALESCE(c.nome,'Consumidor Final'), COUNT(vi.id), v.subtotal, v.desconto, v.total, v.forma_pagamento FROM vendas v LEFT JOIN venda_itens vi ON vi.venda_id=v.id LEFT JOIN clientes c ON c.id=v.cliente_id ${where} GROUP BY v.id ORDER BY v.id DESC`);
+  const tbody = document.getElementById('vendas-table');
+  const pgtoLabel = {dinheiro:'💵 Dinheiro',cartao_debito:'💳 Débito',cartao_credito:'💳 Crédito',pix:'⚡ Pix'};
+  if (!res[0]?.values.length) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--text3);padding:30px">Nenhuma venda no período</td></tr>`;
+  } else {
+    tbody.innerHTML = res[0].values.map(([id,dt,cli,itens,sub,desc,total,pgto]) =>
+      `<tr><td class="bold">#${id}</td>
+      <td>${fmtDate(dt)}</td>
+      <td>${cli}</td>
+      <td>${itens} itens</td>
+      <td>${fmtMoney(sub)}</td>
+      <td style="color:var(--danger)">${fmtMoney(desc)}</td>
+      <td class="bold" style="color:var(--accent)">${fmtMoney(total)}</td>
+      <td>${pgtoLabel[pgto]||pgto}</td>
+      <td><button class="btn btn-secondary btn-sm" onclick="showReciboExistente(${id})">🧾</button></td></tr>`
+    ).join('');
+  }
+
+  const stats = res[0]?.values || [];
+  const totalPer = stats.reduce((a,r) => a+r[6], 0);
+  const countV = stats.length;
+  const totalDesc = stats.reduce((a,r) => a+r[5], 0);
+  document.getElementById('venda-total-periodo').textContent = fmtMoney(totalPer);
+  document.getElementById('venda-ticket-medio').textContent = fmtMoney(countV>0?totalPer/countV:0);
+  document.getElementById('venda-count').textContent = countV;
+  document.getElementById('venda-descontos').textContent = fmtMoney(totalDesc);
+}
+
+function showReciboExistente(id) {
+  const venda = db.exec(`SELECT v.subtotal, v.desconto, v.total, v.forma_pagamento, v.data_hora FROM vendas v WHERE v.id=${id}`)[0]?.values[0];
+  if (!venda) return;
+  showRecibo(id, venda[0], venda[1], venda[2], venda[3]);
+}
+
+// ============================================================
+//  CLIENTES
+// ============================================================
+function renderClientes() {
+  const q = document.getElementById('clientes-search').value;
+  const res = db.exec(`SELECT c.id,c.nome,c.cpf_cnpj,c.telefone,c.email,c.endereco, COUNT(v.id), COALESCE(SUM(v.total),0) FROM clientes c LEFT JOIN vendas v ON v.cliente_id=c.id WHERE c.nome LIKE '%${q}%' OR c.cpf_cnpj LIKE '%${q}%' GROUP BY c.id ORDER BY c.nome`);
+  const tbody = document.getElementById('clientes-table');
+  if (!res[0]?.values.length) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:30px">Nenhum cliente cadastrado</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = res[0].values.map(([id,nome,cpf,tel,email,end,compras,total]) =>
+    `<tr>
+      <td class="bold">${nome}</td>
+      <td>${cpf||'—'}</td>
+      <td>${tel||'—'}</td>
+      <td>${email||'—'}</td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${end||'—'}</td>
+      <td style="font-weight:700">${compras}</td>
+      <td style="color:var(--accent);font-weight:700">${fmtMoney(total)}</td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-secondary btn-sm" onclick="editarCliente(${id})">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="excluirCliente(${id})">🗑️</button>
+      </td>
+    </tr>`
+  ).join('');
+}
+
+function salvarCliente() {
+  const editId = document.getElementById('cli-edit-id').value;
+  const nome = document.getElementById('cli-nome').value.trim();
+  const cpf = document.getElementById('cli-cpf').value;
+  const tel = document.getElementById('cli-tel').value;
+  const email = document.getElementById('cli-email').value;
+  const end = document.getElementById('cli-end').value;
+  if (!nome) { notify('Nome é obrigatório','warn'); return; }
+
+  if (editId) {
+    db.run(`UPDATE clientes SET nome=?,cpf_cnpj=?,telefone=?,email=?,endereco=? WHERE id=?`, [nome,cpf,tel,email,end,editId]);
+    notify('Cliente atualizado!');
+  } else {
+    db.run(`INSERT INTO clientes (nome,cpf_cnpj,telefone,email,endereco) VALUES (?,?,?,?,?)`, [nome,cpf,tel,email,end]);
+    notify('Cliente cadastrado!');
+  }
+  saveDB();
+  closeModal('modal-cliente');
+  renderClientes();
+  loadClientesSelect();
+  document.getElementById('cli-edit-id').value='';
+  ['cli-nome','cli-cpf','cli-tel','cli-email','cli-end'].forEach(id => document.getElementById(id).value='');
+}
+
+function editarCliente(id) {
+  const res = db.exec(`SELECT id,nome,cpf_cnpj,telefone,email,endereco FROM clientes WHERE id=${id}`);
+  if(!res[0]?.values.length) return;
+  const [cid,nome,cpf,tel,email,end] = res[0].values[0];
+  document.getElementById('cli-edit-id').value = cid;
+  document.getElementById('cli-nome').value = nome;
+  document.getElementById('cli-cpf').value = cpf||'';
+  document.getElementById('cli-tel').value = tel||'';
+  document.getElementById('cli-email').value = email||'';
+  document.getElementById('cli-end').value = end||'';
+  document.getElementById('modal-cliente-title').textContent = '✏️ Editar Cliente';
+  openModal('modal-cliente');
+}
+
+function excluirCliente(id) {
+  if (!confirm('Excluir este cliente?')) return;
+  db.run(`DELETE FROM clientes WHERE id=?`, [id]);
+  saveDB(); renderClientes();
+  notify('Cliente excluído');
+}
+
+function loadClientesSelect() {
+  const res = db.exec("SELECT id,nome FROM clientes ORDER BY nome");
+  const sel = document.getElementById('pdv-cliente');
+  sel.innerHTML = '<option value="">Consumidor Final</option>' +
+    (res[0]?.values.map(([id,nome]) => `<option value="${id}">${nome}</option>`).join('')||'');
+}
+
+// ============================================================
+//  CONFIGURAÇÕES
+// ============================================================
+function getConfig() {
+  const keys = ['nome','cnpj','telefone','endereco'];
+  const cfg = {};
+  keys.forEach(k => {
+    const res = db.exec(`SELECT valor FROM configuracoes WHERE chave='${k}'`);
+    cfg[k] = res[0]?.values[0][0]||'';
+  });
+  return cfg;
+}
+
+function loadConfig() {
+  const cfg = getConfig();
+  if (cfg.nome) {
+    document.getElementById('store-name').textContent = `🏪 ${cfg.nome}`;
+  }
+}
+
+function loadConfigPage() {
+  const cfg = getConfig();
+  document.getElementById('conf-nome').value = cfg.nome||'';
+  document.getElementById('conf-cnpj').value = cfg.cnpj||'';
+  document.getElementById('conf-tel').value = cfg.telefone||'';
+  document.getElementById('conf-end').value = cfg.endereco||'';
+
+  // DB stats
+  const p = db.exec("SELECT COUNT(*) FROM produtos")[0]?.values[0][0]||0;
+  const v = db.exec("SELECT COUNT(*) FROM vendas")[0]?.values[0][0]||0;
+  const c = db.exec("SELECT COUNT(*) FROM clientes")[0]?.values[0][0]||0;
+  document.getElementById('db-stats').textContent = `${p} produtos · ${v} vendas · ${c} clientes`;
+}
+
+function salvarConfig() {
+  const fields = {
+    nome: document.getElementById('conf-nome').value,
+    cnpj: document.getElementById('conf-cnpj').value,
+    telefone: document.getElementById('conf-tel').value,
+    endereco: document.getElementById('conf-end').value,
+  };
+  Object.entries(fields).forEach(([k,v]) => {
+    db.run(`INSERT OR REPLACE INTO configuracoes (chave,valor) VALUES (?,?)`, [k,v]);
+  });
+  saveDB();
+  loadConfig();
+  notify('Configurações salvas!');
+}
+
+function exportarDB() {
+  const data = db.export();
+  const blob = new Blob([data], {type:'application/octet-stream'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `mercafacil_backup_${new Date().toISOString().slice(0,10)}.sqlite`;
+  a.click();
+  notify('Backup exportado!');
+}
+
+function importarDB() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.sqlite,.db';
+  input.onchange = async (e) => {
+    const file = e.target.files[0];
+    const buf = await file.arrayBuffer();
+    const arr = new Uint8Array(buf);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(arr)));
+    notify('Backup importado! Recarregando...');
+    setTimeout(() => location.reload(), 1500);
+  };
+  input.click();
+}
+
+function resetDB() {
+  if (!confirm('⚠️ ATENÇÃO: Todos os dados serão apagados permanentemente!\n\nDeseja continuar?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  notify('Banco de dados resetado. Recarregando...','warn');
+  setTimeout(() => location.reload(), 1500);
+}
+
+// ============================================================
+//  ORDEM DE SERVIÇO (OS)
+// ============================================================
+const OS_CHECKLIST_ITEMS = [
+  'Tela sem trincos','Touch funcionando','Aparelho liga','Carrega normalmente',
+  'Botões funcionam','Câmera funciona','Alto-falante OK','Microfone OK',
+  'Conector de carga OK','Biometria/Face ID OK','Aparelho molhado','Possui capa/película'
+];
+let osCurrentChecklist = {};
+let osPecasAtual = [];
+let osAnexosAtual = [];
+let osHistoricoAtual = [];
+let osViewMode = 'kanban';
+let sigCanvas, sigCtx, sigDrawing = false, sigHasContent = false;
+
+const OS_STATUS_LABELS = {
+  aberta:'🔵 Aberta', em_analise:'🟡 Em Análise', aguardando_aprovacao:'🟣 Aguard. Aprovação',
+  em_reparo:'🟠 Em Reparo', finalizada:'🟢 Finalizada', entregue:'⚪ Entregue'
+};
+const OS_STATUS_ORDER = ['aberta','em_analise','aguardando_aprovacao','em_reparo','finalizada','entregue'];
+
+function genOSNumero() {
+  const res = db.exec("SELECT COUNT(*) FROM ordens_servico");
+  const n = (res[0]?.values[0][0]||0) + 1;
+  return `OS-${String(n).padStart(4,'0')}`;
+}
+
+function setOSView(mode) {
+  osViewMode = mode;
+  document.getElementById('os-view-kanban-btn').classList.toggle('active', mode==='kanban');
+  document.getElementById('os-view-lista-btn').classList.toggle('active', mode==='lista');
+  document.getElementById('os-kanban-view').style.display = mode==='kanban' ? 'block' : 'none';
+  document.getElementById('os-lista-view').style.display = mode==='lista' ? 'block' : 'none';
+  renderOS();
+}
+
+function switchOSTab(tabId) {
+  document.querySelectorAll('#modal-os .tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#modal-os .tab-content').forEach(c => c.classList.remove('active'));
+  document.querySelector(`#modal-os .tab-btn[data-tab="${tabId}"]`).classList.add('active');
+  document.getElementById(tabId).classList.add('active');
+  if (tabId === 'os-tab-assinatura') setTimeout(initSignaturePad, 50);
+}
+
+function openModalOS(id) {
+  // Reset state
+  osPecasAtual = [];
+  osAnexosAtual = [];
+  osHistoricoAtual = [];
+  osCurrentChecklist = {};
+  document.getElementById('os-edit-id').value = '';
+  document.getElementById('os-delete-btn').style.display = 'none';
+  document.getElementById('modal-os-title').textContent = '🔧 Nova Ordem de Serviço';
+  switchOSTab('os-tab-dados');
+
+  // Limpar campos
+  ['os-cliente-nome','os-cliente-tel','os-cliente-cpf','os-cliente-email',
+   'os-aparelho-marca','os-aparelho-modelo','os-aparelho-imei','os-tecnico',
+   'os-problema','os-diagnostico','os-data-conclusao','os-peca-busca','os-peca-desc','os-peca-valor'
+  ].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('os-aparelho-estado').value = 'bom';
+  document.getElementById('os-status').value = 'aberta';
+  document.getElementById('os-garantia').value = 90;
+  document.getElementById('os-mao-obra').value = '';
+  document.getElementById('os-desconto').value = '';
+  document.getElementById('os-data-entrada').value = new Date().toISOString().slice(0,10);
+  document.getElementById('os-data-previsao').value = '';
+  document.getElementById('os-peca-qtd').value = 1;
+
+  // Datalist clientes
+  const clis = db.exec("SELECT nome FROM clientes ORDER BY nome");
+  document.getElementById('os-cliente-list').innerHTML = clis[0]?.values.map(([n])=>`<option value="${n}">`).join('')||'';
+
+  // Datalist técnicos
+  const tecs = db.exec("SELECT DISTINCT tecnico FROM ordens_servico WHERE tecnico!='' ");
+  document.getElementById('os-tecnico-list').innerHTML = tecs[0]?.values.map(([t])=>`<option value="${t}">`).join('')||'';
+
+  // Datalist peças (produtos do estoque)
+  const prods = db.exec("SELECT nome, preco_venda FROM produtos WHERE ativo=1 ORDER BY nome");
+  document.getElementById('os-peca-list').innerHTML = prods[0]?.values.map(([n,p])=>`<option value="${n}" data-preco="${p}">`).join('')||'';
+
+  renderOSChecklist();
+  renderOSPecas();
+  renderOSAnexos();
+  renderOSHistorico();
+  resetOSTimeline();
+
+  if (id) {
+    loadOSData(id);
+  }
+
+  openModal('modal-os');
+  setTimeout(initSignaturePad, 100);
+}
+
+function loadOSData(id) {
+  const res = db.exec(`SELECT * FROM ordens_servico WHERE id=${id}`);
+  if (!res[0]?.values.length) return;
+  const cols = res[0].columns;
+  const vals = res[0].values[0];
+  const row = {}; cols.forEach((c,i) => row[c]=vals[i]);
+
+  document.getElementById('os-edit-id').value = row.id;
+  document.getElementById('os-delete-btn').style.display = 'inline-flex';
+  document.getElementById('modal-os-title').textContent = `🔧 Editar ${row.numero||'OS-'+row.id}`;
+
+  document.getElementById('os-cliente-nome').value = row.cliente_nome||'';
+  document.getElementById('os-cliente-tel').value = row.cliente_telefone||'';
+  document.getElementById('os-cliente-cpf').value = row.cliente_cpf||'';
+  document.getElementById('os-cliente-email').value = row.cliente_email||'';
+  document.getElementById('os-aparelho-marca').value = row.aparelho_marca||'';
+  document.getElementById('os-aparelho-modelo').value = row.aparelho_modelo||'';
+  document.getElementById('os-aparelho-imei').value = row.aparelho_imei||'';
+  document.getElementById('os-aparelho-estado').value = row.aparelho_estado||'bom';
+  document.getElementById('os-tecnico').value = row.tecnico||'';
+  document.getElementById('os-status').value = row.status||'aberta';
+  document.getElementById('os-data-entrada').value = row.data_entrada||'';
+  document.getElementById('os-data-previsao').value = row.data_previsao||'';
+  document.getElementById('os-data-conclusao').value = row.data_conclusao||'';
+  document.getElementById('os-garantia').value = row.garantia_dias||90;
+  document.getElementById('os-problema').value = row.problema_relatado||'';
+  document.getElementById('os-diagnostico').value = row.diagnostico||'';
+  document.getElementById('os-mao-obra').value = row.valor_mao_obra||'';
+  document.getElementById('os-desconto').value = row.desconto||'';
+
+  try { osCurrentChecklist = JSON.parse(row.checklist||'{}'); } catch(e) { osCurrentChecklist = {}; }
+  renderOSChecklist();
+
+  // Peças
+  const pecas = db.exec(`SELECT id,produto_id,descricao,quantidade,valor_unitario,valor_total FROM os_pecas WHERE os_id=${id}`);
+  osPecasAtual = pecas[0]?.values.map(([pid,prodId,desc,qtd,vu,vt]) => ({id:pid, produto_id:prodId, descricao:desc, qtd, valor:vu})) || [];
+  renderOSPecas();
+
+  // Anexos
+  const anexos = db.exec(`SELECT id,nome,data_url FROM os_anexos WHERE os_id=${id}`);
+  osAnexosAtual = anexos[0]?.values.map(([aid,nome,url]) => ({id:aid, nome, url})) || [];
+  renderOSAnexos();
+
+  // Histórico
+  const hist = db.exec(`SELECT status_anterior,status_novo,observacao,data_hora FROM os_historico WHERE os_id=${id} ORDER BY id DESC`);
+  osHistoricoAtual = hist[0]?.values.map(([sa,sn,obs,dt]) => ({status_anterior:sa, status_novo:sn, observacao:obs, data_hora:dt})) || [];
+  renderOSHistorico();
+
+  document.getElementById('os-sig-status').textContent = row.assinatura_cliente ? '✅ Assinatura registrada' : 'Assinatura pendente';
+}
+
+function renderOSChecklist() {
+  const grid = document.getElementById('os-checklist-grid');
+  grid.innerHTML = OS_CHECKLIST_ITEMS.map(item => {
+    const checked = osCurrentChecklist[item] ? 'checked' : '';
+    return `<label class="checklist-item">
+      <input type="checkbox" ${checked} onchange="osCurrentChecklist['${item.replace(/'/g,"\\'")}']=this.checked">
+      ${item}
+    </label>`;
+  }).join('');
+}
+
+function osPecaSelecionar(nome) {
+  const opt = document.querySelector(`#os-peca-list option[value="${CSS.escape(nome)}"]`);
+  if (opt) {
+    document.getElementById('os-peca-valor').value = opt.dataset.preco;
+    document.getElementById('os-peca-desc').value = '';
+  }
+}
+
+function addOSPeca() {
+  const busca = document.getElementById('os-peca-busca').value.trim();
+  const descLivre = document.getElementById('os-peca-desc').value.trim();
+  const qtd = parseFloat(document.getElementById('os-peca-qtd').value) || 1;
+  const valor = parseFloat(document.getElementById('os-peca-valor').value) || 0;
+  const desc = descLivre || busca;
+
+  if (!desc) { notify('Informe a peça/produto utilizado', 'warn'); return; }
+  if (valor <= 0) { notify('Informe o valor unitário', 'warn'); return; }
+
+  let produtoId = null;
+  if (busca && !descLivre) {
+    const prod = db.exec(`SELECT id FROM produtos WHERE nome='${busca.replace(/'/g,"''")}' LIMIT 1`);
+    produtoId = prod[0]?.values[0]?.[0] || null;
+  }
+
+  osPecasAtual.push({ produto_id: produtoId, descricao: desc, qtd, valor });
+  document.getElementById('os-peca-busca').value = '';
+  document.getElementById('os-peca-desc').value = '';
+  document.getElementById('os-peca-qtd').value = 1;
+  document.getElementById('os-peca-valor').value = '';
+  renderOSPecas();
+}
+
+function removeOSPeca(i) {
+  osPecasAtual.splice(i,1);
+  renderOSPecas();
+}
+
+function renderOSPecas() {
+  const cont = document.getElementById('os-pecas-container');
+  if (!osPecasAtual.length) {
+    cont.innerHTML = `<div style="text-align:center;padding:16px;color:var(--text3);font-size:13px;background:var(--surface2);border-radius:var(--radius-sm)">Nenhuma peça adicionada</div>`;
+  } else {
+    cont.innerHTML = osPecasAtual.map((p,i) => `
+      <div class="orcamento-row">
+        <div style="font-size:13px;color:var(--text);font-weight:500">${p.descricao}</div>
+        <div style="font-size:13px;color:var(--text2);text-align:center">${p.qtd}x</div>
+        <div style="font-size:13px;color:var(--text2);text-align:right">${fmtMoney(p.valor)}</div>
+        <div style="font-size:13px;color:var(--accent);font-weight:700;text-align:right">${fmtMoney(p.qtd*p.valor)}</div>
+        <button onclick="removeOSPeca(${i})" style="background:rgba(255,69,101,0.12);border:none;border-radius:6px;color:var(--danger);cursor:pointer;width:28px;height:28px">✕</button>
+      </div>`
+    ).join('');
+  }
+  calcOSTotal();
+}
+
+function calcOSTotal() {
+  const totalPecas = osPecasAtual.reduce((a,p) => a + p.qtd*p.valor, 0);
+  const maoObra = parseFloat(document.getElementById('os-mao-obra').value) || 0;
+  const desconto = parseFloat(document.getElementById('os-desconto').value) || 0;
+  const total = Math.max(0, totalPecas + maoObra - desconto);
+  document.getElementById('os-sum-pecas').textContent = fmtMoney(totalPecas);
+  document.getElementById('os-sum-mo').textContent = fmtMoney(maoObra);
+  document.getElementById('os-total-calc').textContent = fmtMoney(total);
+  return { totalPecas, maoObra, desconto, total };
+}
+
+function addOSAnexos(files) {
+  Array.from(files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      osAnexosAtual.push({ nome: file.name, url: e.target.result });
+      renderOSAnexos();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function removeOSAnexo(i) {
+  osAnexosAtual.splice(i,1);
+  renderOSAnexos();
+}
+
+function renderOSAnexos() {
+  const cont = document.getElementById('os-anexos-container');
+  if (!osAnexosAtual.length) {
+    cont.innerHTML = `<div style="color:var(--text3);font-size:13px">Nenhum anexo adicionado</div>`;
+    return;
+  }
+  cont.innerHTML = osAnexosAtual.map((a,i) => `
+    <div class="anexo-thumb">
+      <img src="${a.url}" alt="${a.nome}">
+      <button class="anexo-remove" onclick="removeOSAnexo(${i})">✕</button>
+    </div>`
+  ).join('');
+}
+
+function resetOSTimeline() {
+  document.getElementById('os-historico-timeline').innerHTML = `<div style="color:var(--text3);font-size:13px">Histórico disponível após salvar a OS.</div>`;
+}
+
+function renderOSHistorico() {
+  const cont = document.getElementById('os-historico-timeline');
+  if (!osHistoricoAtual.length) { resetOSTimeline(); return; }
+  cont.innerHTML = osHistoricoAtual.map(h => `
+    <div class="timeline-item">
+      <div class="tl-date">${fmtDate(h.data_hora)}</div>
+      <div class="tl-title">${h.status_anterior ? `${OS_STATUS_LABELS[h.status_anterior]||h.status_anterior} → ${OS_STATUS_LABELS[h.status_novo]||h.status_novo}` : (OS_STATUS_LABELS[h.status_novo]||h.status_novo)}</div>
+      ${h.observacao?`<div class="tl-obs">${h.observacao}</div>`:''}
+    </div>`
+  ).join('');
+}
+
+// Signature Pad
+function initSignaturePad() {
+  sigCanvas = document.getElementById('sig-canvas');
+  if (!sigCanvas) return;
+  sigCanvas.width = sigCanvas.offsetWidth;
+  sigCanvas.height = sigCanvas.offsetHeight;
+  sigCtx = sigCanvas.getContext('2d');
+  sigCtx.strokeStyle = '#222';
+  sigCtx.lineWidth = 2;
+  sigCtx.lineCap = 'round';
+  sigHasContent = false;
+
+  const getPos = (e) => {
+    const rect = sigCanvas.getBoundingClientRect();
+    const cx = e.touches ? e.touches[0].clientX : e.clientX;
+    const cy = e.touches ? e.touches[0].clientY : e.clientY;
+    return { x: cx-rect.left, y: cy-rect.top };
+  };
+  const start = (e) => { sigDrawing = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x,p.y); };
+  const move = (e) => { if(!sigDrawing) return; e.preventDefault(); const p = getPos(e); sigCtx.lineTo(p.x,p.y); sigCtx.stroke(); sigHasContent = true; };
+  const end = () => { sigDrawing = false; };
+
+  sigCanvas.onmousedown = start; sigCanvas.onmousemove = move; sigCanvas.onmouseup = end; sigCanvas.onmouseleave = end;
+  sigCanvas.ontouchstart = start; sigCanvas.ontouchmove = move; sigCanvas.ontouchend = end;
+}
+
+function clearSignature() {
+  if (sigCtx) sigCtx.clearRect(0,0,sigCanvas.width,sigCanvas.height);
+  sigHasContent = false;
+  document.getElementById('os-sig-status').textContent = 'Assinatura pendente';
+}
+
+function onOSStatusPreview() { /* placeholder para futura lógica reativa */ }
+
+function salvarOS() {
+  const editId = document.getElementById('os-edit-id').value;
+  const cliNome = document.getElementById('os-cliente-nome').value.trim();
+  const cliTel = document.getElementById('os-cliente-tel').value.trim();
+  const marca = document.getElementById('os-aparelho-marca').value.trim();
+  const modelo = document.getElementById('os-aparelho-modelo').value.trim();
+  const problema = document.getElementById('os-problema').value.trim();
+
+  if (!cliNome) { notify('Informe o nome do cliente', 'warn'); switchOSTab('os-tab-dados'); return; }
+  if (!cliTel) { notify('Informe o telefone/WhatsApp do cliente', 'warn'); switchOSTab('os-tab-dados'); return; }
+  if (!marca || !modelo) { notify('Informe marca e modelo do aparelho', 'warn'); switchOSTab('os-tab-dados'); return; }
+  if (!problema) { notify('Descreva o problema relatado', 'warn'); switchOSTab('os-tab-dados'); return; }
+
+  const { totalPecas, maoObra, desconto, total } = calcOSTotal();
+  const status = document.getElementById('os-status').value;
+  const checklistJSON = JSON.stringify(osCurrentChecklist);
+  let assinatura = '';
+  if (sigHasContent && sigCanvas) assinatura = sigCanvas.toDataURL();
+  else if (editId) {
+    const prev = db.exec(`SELECT assinatura_cliente FROM ordens_servico WHERE id=${editId}`);
+    assinatura = prev[0]?.values[0]?.[0] || '';
+  }
+
+  const fields = {
+    cliente_nome: cliNome,
+    cliente_telefone: cliTel,
+    cliente_cpf: document.getElementById('os-cliente-cpf').value,
+    cliente_email: document.getElementById('os-cliente-email').value,
+    aparelho_marca: marca,
+    aparelho_modelo: modelo,
+    aparelho_imei: document.getElementById('os-aparelho-imei').value,
+    aparelho_estado: document.getElementById('os-aparelho-estado').value,
+    checklist: checklistJSON,
+    problema_relatado: problema,
+    diagnostico: document.getElementById('os-diagnostico').value,
+    tecnico: document.getElementById('os-tecnico').value,
+    status: status,
+    data_entrada: document.getElementById('os-data-entrada').value,
+    data_previsao: document.getElementById('os-data-previsao').value,
+    data_conclusao: document.getElementById('os-data-conclusao').value,
+    garantia_dias: parseInt(document.getElementById('os-garantia').value)||90,
+    valor_pecas: totalPecas,
+    valor_mao_obra: maoObra,
+    desconto: desconto,
+    valor_total: total,
+    assinatura_cliente: assinatura
+  };
+
+  let osId;
+  let statusAnterior = '';
+
+  if (editId) {
+    osId = editId;
+    const prevStatus = db.exec(`SELECT status FROM ordens_servico WHERE id=${editId}`)[0]?.values[0][0];
+    statusAnterior = prevStatus;
+
+    const setClauses = Object.keys(fields).map(k => `${k}=?`).join(',');
+    db.run(`UPDATE ordens_servico SET ${setClauses}, atualizado_em=datetime('now','localtime') WHERE id=?`,
+      [...Object.values(fields), osId]);
+
+    if (prevStatus !== status) {
+      db.run(`INSERT INTO os_historico (os_id,status_anterior,status_novo,observacao) VALUES (?,?,?,?)`,
+        [osId, prevStatus, status, 'Status atualizado']);
+    }
+  } else {
+    const numero = genOSNumero();
+    const cols = ['numero', ...Object.keys(fields)];
+    const placeholders = cols.map(()=>'?').join(',');
+    db.run(`INSERT INTO ordens_servico (${cols.join(',')}) VALUES (${placeholders})`,
+      [numero, ...Object.values(fields)]);
+    osId = db.exec("SELECT last_insert_rowid()")[0].values[0][0];
+    db.run(`INSERT INTO os_historico (os_id,status_anterior,status_novo,observacao) VALUES (?,?,?,?)`,
+      [osId, '', status, 'OS criada']);
+  }
+
+  // Salvar peças: limpar e reinserir
+  db.run(`DELETE FROM os_pecas WHERE os_id=${osId}`);
+  osPecasAtual.forEach(p => {
+    db.run(`INSERT INTO os_pecas (os_id,produto_id,descricao,quantidade,valor_unitario,valor_total) VALUES (?,?,?,?,?,?)`,
+      [osId, p.produto_id, p.descricao, p.qtd, p.valor, p.qtd*p.valor]);
+  });
+
+  // Salvar anexos novos (apenas os que não têm id ainda)
+  osAnexosAtual.filter(a => !a.id).forEach(a => {
+    db.run(`INSERT INTO os_anexos (os_id,nome,data_url) VALUES (?,?,?)`, [osId, a.nome, a.url]);
+  });
+
+  saveDB();
+  notify(editId ? 'OS atualizada com sucesso!' : `OS criada: ${genOSNumero()}`);
+  closeModal('modal-os');
+  renderOS();
+  updateOSBadge();
+}
+
+function excluirOS() {
+  const id = document.getElementById('os-edit-id').value;
+  if (!id) return;
+  if (!confirm('Excluir esta Ordem de Serviço permanentemente?')) return;
+  db.run(`DELETE FROM ordens_servico WHERE id=?`, [id]);
+  db.run(`DELETE FROM os_pecas WHERE os_id=?`, [id]);
+  db.run(`DELETE FROM os_historico WHERE os_id=?`, [id]);
+  db.run(`DELETE FROM os_anexos WHERE os_id=?`, [id]);
+  saveDB();
+  notify('OS excluída');
+  closeModal('modal-os');
+  renderOS();
+}
+
+function renderOS() {
+  const q = document.getElementById('os-search')?.value || '';
+  const filterStatus = document.getElementById('os-filter-status')?.value || '';
+  let where = `WHERE (numero LIKE '%${q.replace(/'/g,"''")}%' OR cliente_nome LIKE '%${q.replace(/'/g,"''")}%' OR aparelho_imei LIKE '%${q.replace(/'/g,"''")}%')`;
+  if (filterStatus) where += ` AND status='${filterStatus}'`;
+
+  const res = db.exec(`SELECT id,numero,cliente_nome,aparelho_marca,aparelho_modelo,tecnico,status,data_entrada,data_previsao,valor_total FROM ordens_servico ${where} ORDER BY id DESC`);
+  const rows = res[0]?.values || [];
+
+  // Stats
+  const stAb = db.exec("SELECT COUNT(*) FROM ordens_servico WHERE status='aberta'")[0]?.values[0][0]||0;
+  const stRep = db.exec("SELECT COUNT(*) FROM ordens_servico WHERE status='em_reparo'")[0]?.values[0][0]||0;
+  const stFin = db.exec("SELECT COUNT(*) FROM ordens_servico WHERE status='finalizada' AND strftime('%Y-%m',atualizado_em)=strftime('%Y-%m','now','localtime')")[0]?.values[0][0]||0;
+  const stApr = db.exec("SELECT COUNT(*) FROM ordens_servico WHERE status='aguardando_aprovacao'")[0]?.values[0][0]||0;
+  const stFat = db.exec("SELECT COALESCE(SUM(valor_total),0) FROM ordens_servico WHERE status IN ('finalizada','entregue') AND strftime('%Y-%m',atualizado_em)=strftime('%Y-%m','now','localtime')")[0]?.values[0][0]||0;
+  document.getElementById('os-stat-abertas').textContent = stAb;
+  document.getElementById('os-stat-reparo').textContent = stRep;
+  document.getElementById('os-stat-finalizadas').textContent = stFin;
+  document.getElementById('os-stat-aprovacao').textContent = stApr;
+  document.getElementById('os-stat-faturamento').textContent = fmtMoney(stFat);
+
+  if (osViewMode === 'kanban') {
+    renderOSKanban(rows);
+  } else {
+    renderOSLista(rows);
+  }
+}
+
+function renderOSKanban(rows) {
+  const board = document.getElementById('os-kanban-board');
+  board.innerHTML = OS_STATUS_ORDER.map(status => {
+    const items = rows.filter(r => r[6] === status);
+    const cardsHtml = items.map(([id,num,cli,marca,modelo,tec,st,entr,prev,val]) => `
+      <div class="kanban-card" onclick="openModalOS(${id})">
+        <div class="os-num">${num||'OS-'+id}</div>
+        <div class="os-cliente">${cli}</div>
+        <div class="os-aparelho">${marca} ${modelo}</div>
+        <div class="os-valor">${fmtMoney(val)}</div>
+      </div>`
+    ).join('');
+    return `
+      <div class="kanban-col">
+        <div class="kanban-col-header ${'status-'+status}">
+          <span>${OS_STATUS_LABELS[status]}</span>
+          <span>${items.length}</span>
+        </div>
+        <div class="kanban-col-body">${cardsHtml || `<div style="text-align:center;color:var(--text3);font-size:12px;padding:20px 8px">Vazio</div>`}</div>
+      </div>`;
+  }).join('');
+}
+
+function renderOSLista(rows) {
+  const tbody = document.getElementById('os-table');
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--text3);padding:30px">Nenhuma OS encontrada</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(([id,num,cli,marca,modelo,tec,st,entr,prev,val]) => `
+    <tr>
+      <td class="bold" style="color:var(--accent3)">${num||'OS-'+id}</td>
+      <td class="bold">${cli}</td>
+      <td>${marca} ${modelo}</td>
+      <td>${tec||'—'}</td>
+      <td>${entr?new Date(entr+'T12:00').toLocaleDateString('pt-BR'):'—'}</td>
+      <td>${prev?new Date(prev+'T12:00').toLocaleDateString('pt-BR'):'—'}</td>
+      <td class="bold" style="color:var(--accent)">${fmtMoney(val)}</td>
+      <td><span class="badge ${'status-'+st}">${OS_STATUS_LABELS[st]||st}</span></td>
+      <td><button class="btn btn-secondary btn-sm" onclick="openModalOS(${id})">✏️ Abrir</button></td>
+    </tr>`
+  ).join('');
+}
+
+function updateOSBadge() {
+  const n = db.exec("SELECT COUNT(*) FROM ordens_servico WHERE status NOT IN ('finalizada','entregue')")[0]?.values[0][0]||0;
+  const badge = document.getElementById('badge-os');
+  if (n > 0) { badge.style.display='inline-block'; badge.textContent = n; } else badge.style.display='none';
+}
+
+// WhatsApp Automation
+function enviarWhatsAppOS(evento) {
+  const tel = document.getElementById('os-cliente-tel').value.replace(/\D/g,'');
+  const cliNome = document.getElementById('os-cliente-nome').value;
+  const numero = document.getElementById('os-edit-id').value ?
+    (db.exec(`SELECT numero FROM ordens_servico WHERE id=${document.getElementById('os-edit-id').value}`)[0]?.values[0]?.[0] || 'OS') : 'OS (não salva)';
+  const marca = document.getElementById('os-aparelho-marca').value;
+  const modelo = document.getElementById('os-aparelho-modelo').value;
+  const total = document.getElementById('os-total-calc').textContent;
+  const conf = getConfig();
+  const loja = conf.nome || 'Assistência Técnica';
+
+  if (!tel) { notify('Informe o telefone do cliente para enviar WhatsApp', 'warn'); return; }
+
+  let msg = '';
+  if (evento === 'abertura') {
+    msg = `Olá ${cliNome}! 👋\n\nSua Ordem de Serviço *${numero}* foi aberta em nossa loja *${loja}*.\n\n📱 Aparelho: ${marca} ${modelo}\n\nVocê será notificado sobre cada etapa do processo. Obrigado pela confiança!`;
+  } else if (evento === 'orcamento') {
+    msg = `Olá ${cliNome}! 💰\n\nO orçamento da sua OS *${numero}* (${marca} ${modelo}) está pronto:\n\n*Valor total: ${total}*\n\nPor favor, responda confirmando a aprovação para darmos início ao reparo.`;
+  } else if (evento === 'finalizacao') {
+    msg = `Olá ${cliNome}! 🏁\n\nO serviço da sua OS *${numero}* (${marca} ${modelo}) foi finalizado com sucesso!\n\nValor total: ${total}\n\nAguardamos você para retirada. Obrigado!`;
+  } else if (evento === 'pronto') {
+    msg = `Olá ${cliNome}! 📦\n\nSeu aparelho *${marca} ${modelo}* (OS ${numero}) está pronto para retirada!\n\nHorário de funcionamento: consulte nossa loja *${loja}*.\n\nAguardamos você!`;
+  }
+
+  const url = `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+  notify('Mensagem WhatsApp preparada! Confirme o envio na janela aberta.');
+}
+
+// ============================================================
+//  TRANSFERÊNCIAS ENTRE LOJAS
+// ============================================================
+function getLojaAtualNome() {
+  const cfg = getConfig();
+  return cfg.nome || 'Loja Matriz';
+}
+
+function salvarLoja() {
+  const nome = document.getElementById('loja-nome').value.trim();
+  const tel = document.getElementById('loja-tel').value;
+  const end = document.getElementById('loja-end').value;
+  if (!nome) { notify('Informe o nome da loja', 'warn'); return; }
+  db.run(`INSERT INTO lojas (nome,telefone,endereco) VALUES (?,?,?)`, [nome,tel,end]);
+  saveDB();
+  notify('Loja cadastrada!');
+  ['loja-nome','loja-tel','loja-end'].forEach(id => document.getElementById(id).value='');
+  renderLojasTable();
+  loadLojasSelects();
+}
+
+function renderLojasTable() {
+  const res = db.exec("SELECT id,nome,telefone,endereco FROM lojas WHERE ativo=1 ORDER BY nome");
+  const tbody = document.getElementById('lojas-table');
+  tbody.innerHTML = (res[0]?.values||[]).map(([id,nome,tel,end]) =>
+    `<tr><td class="bold">${nome}</td><td>${tel||'—'}</td><td>${end||'—'}</td>
+    <td><button class="btn btn-danger btn-sm" onclick="excluirLoja(${id})">🗑️</button></td></tr>`
+  ).join('') || `<tr><td colspan="4" style="text-align:center;color:var(--text3);padding:16px">Nenhuma loja cadastrada</td></tr>`;
+}
+
+function excluirLoja(id) {
+  if (!confirm('Remover esta loja?')) return;
+  db.run(`UPDATE lojas SET ativo=0 WHERE id=?`, [id]);
+  saveDB(); renderLojasTable(); loadLojasSelects();
+}
+
+function loadLojasSelects() {
+  const res = db.exec("SELECT nome FROM lojas WHERE ativo=1 ORDER BY nome");
+  const lojas = res[0]?.values.map(([n])=>n) || [];
+  ['tl-origem','tl-destino'].forEach(sid => {
+    const sel = document.getElementById(sid);
+    if (!sel) return;
+    sel.innerHTML = '<option value="">Selecione...</option>' + lojas.map(n => `<option value="${n}">${n}</option>`).join('');
+  });
+}
+
+function openModalTransferencia() {
+  loadProdutosSelect();
+  const prods = db.exec("SELECT id,nome,estoque_atual FROM produtos WHERE ativo=1 ORDER BY nome");
+  document.getElementById('tl-produto').innerHTML = '<option value="">Selecione...</option>' +
+    (prods[0]?.values.map(([id,nome,est]) => `<option value="${id}">${nome} (Estoque: ${est})</option>`).join('')||'');
+  loadLojasSelects();
+  document.getElementById('tl-origem').value = getLojaAtualNome();
+  ['tl-qtd','tl-obs'].forEach(id => document.getElementById(id).value='');
+  openModal('modal-transferencia-loja');
+}
+
+function registrarTransferenciaLoja() {
+  const prodId = document.getElementById('tl-produto').value;
+  const qtd = parseInt(document.getElementById('tl-qtd').value);
+  const origem = document.getElementById('tl-origem').value;
+  const destino = document.getElementById('tl-destino').value;
+  const obs = document.getElementById('tl-obs').value;
+
+  if (!prodId || !qtd || !origem || !destino) { notify('Preencha todos os campos obrigatórios', 'warn'); return; }
+  if (origem === destino) { notify('Loja de origem e destino devem ser diferentes', 'warn'); return; }
+
+  const prodNome = db.exec(`SELECT nome FROM produtos WHERE id=${prodId}`)[0]?.values[0][0]||'';
+  const lojaAtual = getLojaAtualNome();
+
+  // Se a origem é a loja atual, debita estoque local
+  if (origem === lojaAtual) {
+    const est = db.exec(`SELECT estoque_atual FROM produtos WHERE id=${prodId}`)[0].values[0][0];
+    if (qtd > est) { notify('Quantidade maior que o estoque disponível!', 'error'); return; }
+    db.run(`UPDATE produtos SET estoque_atual=estoque_atual-? WHERE id=?`, [qtd, prodId]);
+    db.run(`INSERT INTO movimentacoes (produto_id,tipo,quantidade,referencia,observacao) VALUES (?,?,?,?,?)`,
+      [prodId, 'transferencia', qtd, `Para: ${destino}`, obs]);
+  }
+
+  db.run(`INSERT INTO transferencias_lojas (produto_id,produto_nome,quantidade,loja_origem,loja_destino,observacao,status) VALUES (?,?,?,?,?,?,?)`,
+    [prodId, prodNome, qtd, origem, destino, obs, 'enviado']);
+
+  saveDB();
+  notify(`Transferência enviada: ${qtd}x ${prodNome} → ${destino}`);
+  closeModal('modal-transferencia-loja');
+  renderTransferencias();
+}
+
+function confirmarRecebimento(id) {
+  const t = db.exec(`SELECT produto_id,produto_nome,quantidade,loja_destino FROM transferencias_lojas WHERE id=${id}`)[0]?.values[0];
+  if (!t) return;
+  const [prodId, prodNome, qtd, destino] = t;
+  const lojaAtual = getLojaAtualNome();
+
+  db.run(`UPDATE transferencias_lojas SET status='recebido', data_recebimento=datetime('now','localtime') WHERE id=?`, [id]);
+
+  // Se o destino é a loja atual, credita estoque local
+  if (destino === lojaAtual) {
+    db.run(`UPDATE produtos SET estoque_atual=estoque_atual+? WHERE id=?`, [qtd, prodId]);
+    db.run(`INSERT INTO movimentacoes (produto_id,tipo,quantidade,referencia,observacao) VALUES (?,?,?,?,?)`,
+      [prodId, 'entrada', qtd, `Transferência #${id}`, `Recebido de outra loja`]);
+  }
+
+  saveDB();
+  notify(`Recebimento confirmado: ${qtd}x ${prodNome}`);
+  renderTransferencias();
+}
+
+function cancelarTransferencia(id) {
+  if (!confirm('Cancelar esta transferência? O estoque será estornado se aplicável.')) return;
+  const t = db.exec(`SELECT produto_id,quantidade,loja_origem,status FROM transferencias_lojas WHERE id=${id}`)[0]?.values[0];
+  if (!t) return;
+  const [prodId, qtd, origem, status] = t;
+  const lojaAtual = getLojaAtualNome();
+
+  if (status === 'enviado' && origem === lojaAtual) {
+    db.run(`UPDATE produtos SET estoque_atual=estoque_atual+? WHERE id=?`, [qtd, prodId]);
+  }
+  db.run(`UPDATE transferencias_lojas SET status='cancelado' WHERE id=?`, [id]);
+  saveDB();
+  notify('Transferência cancelada e estoque estornado');
+  renderTransferencias();
+}
+
+function renderTransferencias() {
+  loadLojasSelects();
+  renderLojasTable();
+  const q = document.getElementById('transf-search')?.value || '';
+  const res = db.exec(`SELECT id,produto_nome,quantidade,loja_origem,loja_destino,status,data_envio,data_recebimento FROM transferencias_lojas WHERE produto_nome LIKE '%${q.replace(/'/g,"''")}%' OR loja_origem LIKE '%${q.replace(/'/g,"''")}%' OR loja_destino LIKE '%${q.replace(/'/g,"''")}%' ORDER BY id DESC`);
+  const tbody = document.getElementById('transferencias-table');
+  const rows = res[0]?.values || [];
+
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:30px">Nenhuma transferência registrada</td></tr>`;
+  } else {
+    const statusBadge = {enviado:'badge-warn',recebido:'badge-green',cancelado:'badge-red'};
+    const statusLabel = {enviado:'🚚 Em Trânsito',recebido:'✅ Recebido',cancelado:'❌ Cancelado'};
+    tbody.innerHTML = rows.map(([id,prod,qtd,origem,destino,status,envio,receb]) => `
+      <tr>
+        <td>${fmtDate(envio)}</td>
+        <td class="bold">${prod}</td>
+        <td style="font-weight:700">${qtd}</td>
+        <td>${origem}</td>
+        <td>${destino}</td>
+        <td><span class="badge ${statusBadge[status]||'badge-gray'}">${statusLabel[status]||status}</span></td>
+        <td>
+          ${status==='enviado' ? `<button class="btn btn-primary btn-sm" onclick="confirmarRecebimento(${id})">✅ Confirmar</button>
+          <button class="btn btn-danger btn-sm" onclick="cancelarTransferencia(${id})">✕</button>` : '—'}
+        </td>
+      </tr>`
+    ).join('');
+  }
+
+  // Stats
+  const transito = db.exec("SELECT COUNT(*) FROM transferencias_lojas WHERE status='enviado'")[0]?.values[0][0]||0;
+  const recebidas = db.exec("SELECT COUNT(*) FROM transferencias_lojas WHERE status='recebido' AND strftime('%Y-%m',data_recebimento)=strftime('%Y-%m','now','localtime')")[0]?.values[0][0]||0;
+  const enviadas = db.exec("SELECT COUNT(*) FROM transferencias_lojas WHERE strftime('%Y-%m',data_envio)=strftime('%Y-%m','now','localtime')")[0]?.values[0][0]||0;
+  const totalLojas = db.exec("SELECT COUNT(*) FROM lojas WHERE ativo=1")[0]?.values[0][0]||0;
+  document.getElementById('transf-stat-transito').textContent = transito;
+  document.getElementById('transf-stat-recebidas').textContent = recebidas;
+  document.getElementById('transf-stat-enviadas').textContent = enviadas;
+  document.getElementById('transf-stat-lojas').textContent = totalLojas;
+}
+
+// ============================================================
+//  RMA / TROCAS
+// ============================================================
+function openModalRMA(id) {
+  document.getElementById('rma-edit-id').value = '';
+  document.getElementById('modal-rma-title').textContent = '↩️ Novo RMA / Troca';
+  ['rma-cliente','rma-valor','rma-motivo'].forEach(i => document.getElementById(i).value='');
+  document.getElementById('rma-tipo').value = 'troca';
+  document.getElementById('rma-status').value = 'aberto';
+
+  const prods = db.exec("SELECT id,nome FROM produtos WHERE ativo=1 ORDER BY nome");
+  document.getElementById('rma-produto').innerHTML = '<option value="">Selecione...</option>' +
+    (prods[0]?.values.map(([id,nome]) => `<option value="${id}">${nome}</option>`).join('')||'');
+
+  const clis = db.exec("SELECT nome FROM clientes ORDER BY nome");
+  document.getElementById('rma-cliente-list').innerHTML = clis[0]?.values.map(([n])=>`<option value="${n}">`).join('')||'';
+
+  if (id) {
+    const r = db.exec(`SELECT tipo,produto_id,cliente_nome,motivo,valor,status FROM rma WHERE id=${id}`)[0]?.values[0];
+    if (r) {
+      document.getElementById('rma-edit-id').value = id;
+      document.getElementById('modal-rma-title').textContent = '✏️ Editar RMA / Troca';
+      document.getElementById('rma-tipo').value = r[0];
+      document.getElementById('rma-produto').value = r[1];
+      document.getElementById('rma-cliente').value = r[2]||'';
+      document.getElementById('rma-motivo').value = r[3]||'';
+      document.getElementById('rma-valor').value = r[4]||'';
+      document.getElementById('rma-status').value = r[5];
+    }
+  }
+
+  openModal('modal-rma');
+}
+
+function salvarRMA() {
+  const editId = document.getElementById('rma-edit-id').value;
+  const tipo = document.getElementById('rma-tipo').value;
+  const status = document.getElementById('rma-status').value;
+  const prodId = document.getElementById('rma-produto').value;
+  const cliente = document.getElementById('rma-cliente').value;
+  const motivo = document.getElementById('rma-motivo').value.trim();
+  const valor = parseFloat(document.getElementById('rma-valor').value) || 0;
+
+  if (!prodId) { notify('Selecione o produto', 'warn'); return; }
+  if (!motivo) { notify('Descreva o motivo', 'warn'); return; }
+
+  const prodNome = db.exec(`SELECT nome FROM produtos WHERE id=${prodId}`)[0]?.values[0][0]||'';
+
+  if (editId) {
+    const concluido = status === 'concluido' ? `, data_conclusao=datetime('now','localtime')` : '';
+    db.run(`UPDATE rma SET tipo=?,produto_id=?,produto_nome=?,cliente_nome=?,motivo=?,valor=?,status=? WHERE id=?`,
+      [tipo,prodId,prodNome,cliente,motivo,valor,status,editId]);
+    notify('RMA atualizado!');
+  } else {
+    db.run(`INSERT INTO rma (tipo,produto_id,produto_nome,cliente_nome,motivo,valor,status) VALUES (?,?,?,?,?,?,?)`,
+      [tipo,prodId,prodNome,cliente,motivo,valor,status]);
+    notify('RMA registrado!');
+  }
+
+  saveDB();
+  closeModal('modal-rma');
+  renderRMA();
+  updateRMABadge();
+}
+
+function renderRMA() {
+  const q = document.getElementById('rma-search')?.value || '';
+  const filterStatus = document.getElementById('rma-filter-status')?.value || '';
+  let where = `WHERE (produto_nome LIKE '%${q.replace(/'/g,"''")}%' OR cliente_nome LIKE '%${q.replace(/'/g,"''")}%')`;
+  if (filterStatus) where += ` AND status='${filterStatus}'`;
+
+  const res = db.exec(`SELECT id,tipo,produto_nome,cliente_nome,motivo,valor,status,data_abertura FROM rma ${where} ORDER BY id DESC`);
+  const rows = res[0]?.values || [];
+  const tbody = document.getElementById('rma-table');
+
+  const tipoLabel = {troca:'🔄 Troca',devolucao:'↩️ Devolução',garantia:'🛡️ Garantia'};
+  const statusBadge = {aberto:'badge-warn',analise:'badge-purple',aprovado:'badge-green',recusado:'badge-red',concluido:'badge-gray'};
+  const statusLabel = {aberto:'Aberto',analise:'Em Análise',aprovado:'Aprovado',recusado:'Recusado',concluido:'Concluído'};
+
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:30px">Nenhum RMA registrado</td></tr>`;
+  } else {
+    tbody.innerHTML = rows.map(([id,tipo,prod,cli,motivo,valor,status,data]) => `
+      <tr>
+        <td>${fmtDate(data)}</td>
+        <td>${tipoLabel[tipo]||tipo}</td>
+        <td class="bold">${prod}</td>
+        <td>${cli||'—'}</td>
+        <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${motivo}</td>
+        <td style="color:var(--accent);font-weight:700">${fmtMoney(valor)}</td>
+        <td><span class="badge ${statusBadge[status]}">${statusLabel[status]}</span></td>
+        <td><button class="btn btn-secondary btn-sm" onclick="openModalRMA(${id})">✏️</button></td>
+      </tr>`
+    ).join('');
+  }
+
+  // Stats
+  const aberto = db.exec("SELECT COUNT(*) FROM rma WHERE status='aberto'")[0]?.values[0][0]||0;
+  const analise = db.exec("SELECT COUNT(*) FROM rma WHERE status='analise'")[0]?.values[0][0]||0;
+  const concluido = db.exec("SELECT COUNT(*) FROM rma WHERE status='concluido' AND strftime('%Y-%m',data_conclusao)=strftime('%Y-%m','now','localtime')")[0]?.values[0][0]||0;
+  const valorTotal = db.exec("SELECT COALESCE(SUM(valor),0) FROM rma WHERE status NOT IN ('concluido','recusado')")[0]?.values[0][0]||0;
+  document.getElementById('rma-stat-aberto').textContent = aberto;
+  document.getElementById('rma-stat-analise').textContent = analise;
+  document.getElementById('rma-stat-concluido').textContent = concluido;
+  document.getElementById('rma-stat-valor').textContent = fmtMoney(valorTotal);
+}
+
+function updateRMABadge() {
+  const n = db.exec("SELECT COUNT(*) FROM rma WHERE status IN ('aberto','analise')")[0]?.values[0][0]||0;
+  const badge = document.getElementById('badge-rma');
+  if (n > 0) { badge.style.display='inline-block'; badge.textContent = n; } else badge.style.display='none';
+}
+
+// ============================================================
+//  RELATÓRIOS E ANÁLISES
+// ============================================================
+let relatorioPeriodoAtivo = 'mensal';
+let chartRelFat, chartRelTop, chartRelPgto;
+
+function setRelatorioPeriodo(p) {
+  relatorioPeriodoAtivo = p;
+  document.querySelectorAll('.period-tab').forEach(t => t.classList.toggle('active', t.dataset.period===p));
+  setDefaultRelatorioDates();
+  renderRelatorios();
+}
+
+function setDefaultRelatorioDates() {
+  const now = new Date();
+  let ini;
+  if (relatorioPeriodoAtivo === 'mensal') ini = new Date(now.getFullYear(), now.getMonth(), 1);
+  else if (relatorioPeriodoAtivo === 'bimestral') ini = new Date(now.getFullYear(), now.getMonth()-1, 1);
+  else if (relatorioPeriodoAtivo === 'trimestral') ini = new Date(now.getFullYear(), now.getMonth()-2, 1);
+  else ini = new Date(now.getFullYear(), 0, 1);
+
+  document.getElementById('rel-data-ini').value = ini.toISOString().slice(0,10);
+  document.getElementById('rel-data-fim').value = now.toISOString().slice(0,10);
+}
+
+function renderRelatorios() {
+  const ini = document.getElementById('rel-data-ini').value;
+  const fim = document.getElementById('rel-data-fim').value;
+  if (!ini || !fim) return;
+
+  // Vendas no período
+  const vendas = db.exec(`SELECT id,total,desconto,forma_pagamento,data_hora FROM vendas WHERE date(data_hora) BETWEEN '${ini}' AND '${fim}'`);
+  const vendasRows = vendas[0]?.values || [];
+  const totalVendas = vendasRows.reduce((a,r) => a+r[1], 0);
+  const countVendas = vendasRows.length;
+
+  // OS no período (finalizadas/entregues)
+  const osRes = db.exec(`SELECT id,valor_total,valor_pecas,valor_mao_obra FROM ordens_servico WHERE status IN ('finalizada','entregue') AND date(atualizado_em) BETWEEN '${ini}' AND '${fim}'`);
+  const osRows = osRes[0]?.values || [];
+  const totalOS = osRows.reduce((a,r) => a+r[1], 0);
+  const countOS = osRows.length;
+
+  const faturamentoTotal = totalVendas + totalOS;
+  const totalTransacoes = countVendas + countOS;
+  const ticketMedio = totalTransacoes > 0 ? faturamentoTotal/totalTransacoes : 0;
+
+  // Lucro estimado (vendas: margem produtos; OS: valor - peças com margem zero assumida = valor total - custo peças)
+  const lucroVendas = db.exec(`
+    SELECT COALESCE(SUM((vi.preco_unitario - p.preco_custo) * vi.quantidade),0)
+    FROM venda_itens vi
+    JOIN vendas v ON v.id=vi.venda_id
+    LEFT JOIN produtos p ON p.id=vi.produto_id
+    WHERE date(v.data_hora) BETWEEN '${ini}' AND '${fim}'`)[0]?.values[0][0]||0;
+  const lucroOS = osRows.reduce((a,r) => a + (r[1] - r[2]*0.6), 0); // estima 60% do valor de peças como custo
+  const lucroTotal = lucroVendas + lucroOS;
+
+  document.getElementById('rel-faturamento').textContent = fmtMoney(faturamentoTotal);
+  document.getElementById('rel-ticket').textContent = fmtMoney(ticketMedio);
+  document.getElementById('rel-lucro').textContent = fmtMoney(lucroTotal);
+  document.getElementById('rel-total-transacoes').textContent = totalTransacoes;
+
+  // Indicadores OS
+  const osIndic = document.getElementById('rel-os-indicadores');
+  const osAbertas = db.exec("SELECT COUNT(*) FROM ordens_servico WHERE status NOT IN ('finalizada','entregue')")[0]?.values[0][0]||0;
+  const ticketOS = countOS>0 ? totalOS/countOS : 0;
+  osIndic.innerHTML = `
+    <tr><td>OS Finalizadas no período</td><td class="bold">${countOS}</td></tr>
+    <tr><td>Faturamento de OS</td><td class="bold" style="color:var(--accent)">${fmtMoney(totalOS)}</td></tr>
+    <tr><td>Ticket médio de OS</td><td class="bold">${fmtMoney(ticketOS)}</td></tr>
+    <tr><td>OS em andamento (total)</td><td class="bold">${osAbertas}</td></tr>
+  `;
+
+  // Gráfico faturamento por dia
+  const labels = [], vendasData = [], osData = [];
+  const dIni = new Date(ini+'T12:00'), dFim = new Date(fim+'T12:00');
+  const diffDays = Math.max(1, Math.round((dFim-dIni)/(1000*60*60*24)));
+  const step = diffDays > 31 ? Math.ceil(diffDays/30) : 1;
+
+  for (let i=0; i<=diffDays; i+=step) {
+    const d = new Date(dIni); d.setDate(d.getDate()+i);
+    const ds = d.toISOString().slice(0,10);
+    const de = new Date(d); de.setDate(de.getDate()+step-1);
+    const des = de.toISOString().slice(0,10);
+    labels.push(d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}));
+    const vSum = db.exec(`SELECT COALESCE(SUM(total),0) FROM vendas WHERE date(data_hora) BETWEEN '${ds}' AND '${des}'`)[0]?.values[0][0]||0;
+    const oSum = db.exec(`SELECT COALESCE(SUM(valor_total),0) FROM ordens_servico WHERE status IN ('finalizada','entregue') AND date(atualizado_em) BETWEEN '${ds}' AND '${des}'`)[0]?.values[0][0]||0;
+    vendasData.push(vSum);
+    osData.push(oSum);
+  }
+
+  if (chartRelFat) chartRelFat.destroy();
+  chartRelFat = new Chart(document.getElementById('chart-rel-faturamento').getContext('2d'), {
+    type: 'line',
+    data: { labels, datasets: [
+      { label:'Vendas PDV', data: vendasData, borderColor:'#00e5a0', backgroundColor:'rgba(0,229,160,0.15)', fill:true, tension:0.3 },
+      { label:'Ordens de Serviço', data: osData, borderColor:'#7c6af7', backgroundColor:'rgba(124,106,247,0.15)', fill:true, tension:0.3 }
+    ]},
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{ color:'#8a93b0', font:{size:11} } } },
+      scales: { x:{ grid:{color:'rgba(42,48,80,0.5)'}, ticks:{color:'#8a93b0',font:{size:10}} },
+                y:{ grid:{color:'rgba(42,48,80,0.5)'}, ticks:{color:'#8a93b0',font:{size:10}, callback:v=>'R$'+v} } } }
+  });
+
+  // Top produtos/serviços
+  const topProd = db.exec(`
+    SELECT vi.nome_produto, SUM(vi.quantidade) as qtd
+    FROM venda_itens vi JOIN vendas v ON v.id=vi.venda_id
+    WHERE date(v.data_hora) BETWEEN '${ini}' AND '${fim}'
+    GROUP BY vi.produto_id ORDER BY qtd DESC LIMIT 6`);
+  const topLabels = topProd[0]?.values.map(r=>r[0]) || ['Sem dados'];
+  const topData = topProd[0]?.values.map(r=>r[1]) || [0];
+
+  if (chartRelTop) chartRelTop.destroy();
+  chartRelTop = new Chart(document.getElementById('chart-rel-top').getContext('2d'), {
+    type: 'bar',
+    data: { labels: topLabels, datasets: [{ data: topData, backgroundColor:'rgba(255,107,53,0.5)', borderColor:'#ff6b35', borderWidth:2, borderRadius:6 }] },
+    options: { indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales: { x:{ grid:{color:'rgba(42,48,80,0.5)'}, ticks:{color:'#8a93b0',font:{size:10}} },
+                y:{ grid:{display:false}, ticks:{color:'#8a93b0',font:{size:10}} } } }
+  });
+
+  // Vendas por forma de pagamento
+  const pgtoData = {};
+  vendasRows.forEach(r => { pgtoData[r[3]] = (pgtoData[r[3]]||0) + r[1]; });
+  const pgtoLabel = {dinheiro:'💵 Dinheiro',cartao_debito:'💳 Débito',cartao_credito:'💳 Crédito',pix:'⚡ Pix'};
+  const pgtoLabels = Object.keys(pgtoData).map(k => pgtoLabel[k]||k);
+  const pgtoValues = Object.values(pgtoData);
+
+  if (chartRelPgto) chartRelPgto.destroy();
+  chartRelPgto = new Chart(document.getElementById('chart-rel-pgto').getContext('2d'), {
+    type: 'doughnut',
+    data: { labels: pgtoLabels.length?pgtoLabels:['Sem dados'], datasets: [{ data: pgtoValues.length?pgtoValues:[1],
+      backgroundColor:['#00e5a0','#ff6b35','#7c6af7','#ffb830'], borderWidth:0 }] },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'bottom', labels:{ color:'#8a93b0', font:{size:11}, boxWidth:12 } } } }
+  });
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+// Fechar dropdown de busca de produto ao clicar fora
+document.addEventListener('click', (e) => {
+  const dropdown = document.getElementById('nota-prod-dropdown');
+  const busca = document.getElementById('nota-prod-busca');
+  if (dropdown && busca && !busca.contains(e.target) && !dropdown.contains(e.target)) {
+    dropdown.style.display = 'none';
+  }
+});
+
+initDB();
+</script>
+</body>
+</html>
